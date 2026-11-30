@@ -93,7 +93,7 @@ export function describeNailCustomization(customization: NailCustomization): str
   const color = NAIL_CUSTOM_COLORS.find((item) => item.value === customization.color)?.label ?? customization.color;
   const finish = NAIL_FINISHES.find((item) => item.value === customization.finish)?.label ?? customization.finish;
   const decoration = NAIL_DECORATIONS.find((item) => item.value === customization.decoration)?.label ?? customization.decoration;
-  const summary = [shape, color, finish, decoration];
+  const summary: string[] = [shape, color, finish, decoration];
   const individualEdits = NAIL_POSITIONS.flatMap((position) => {
     const edit = customization.nailEdits?.[position.value];
     if (!edit) return [];
