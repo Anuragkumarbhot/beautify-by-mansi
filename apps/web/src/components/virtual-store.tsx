@@ -1,8 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useCart } from "@/features/cart/cart-context";
 import {
   formatPrice,
@@ -11,7 +12,68 @@ import {
   type ProductCategory,
 } from "@/features/catalogue/products";
 import styles from "./virtual-store.module.css";
-import { Nail3DViewer } from "./nail-3d-viewer";
+
+type Nail3DViewerProps = {
+  productId: string;
+  productName: string;
+  category: ProductCategory;
+  image: string;
+  model3d?: string;
+};
+
+const Nail3DViewer = dynamic(
+  () => import("./nail-3d-viewer").then((module) => module.Nail3DViewer),
+  {
+    ssr: false,
+    loading: () => (
+      <div className={styles.viewerLoading} role="status">
+        Preparing interactive 3D preview…
+      </div>
+    ),
+  }
+);
+
+function DeferredNail3DViewer(props: Nail3DViewerProps) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [shouldLoad, setShouldLoad] = useState(false);
+
+  useEffect(() => {
+    if (shouldLoad) return;
+
+    const host = hostRef.current;
+    if (!host) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      setShouldLoad(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "180px 0px", threshold: 0 }
+    );
+
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [shouldLoad]);
+
+  return (
+    <div ref={hostRef} className={styles.deferredViewerHost}>
+      {shouldLoad ? (
+        <Nail3DViewer {...props} />
+      ) : (
+        <div className={styles.viewerLoading} role="status">
+          Interactive 3D preview loads as you reach this section
+        </div>
+      )}
+    </div>
+  );
+}
 
 type Filter = "all" | ProductCategory;
 
@@ -234,7 +296,7 @@ export function VirtualStore() {
 
         <div className={styles.productPanel} aria-live="polite">
           <div className={styles.selectedImage}>
-            <Nail3DViewer
+            <DeferredNail3DViewer
               productId={selectedProduct.id}
               productName={selectedProduct.name}
               category={selectedProduct.category}
