@@ -72,6 +72,76 @@ test("validates shape, colour, finish and decoration against supported options",
   );
 });
 
+test("validates per-nail colour and decoration overrides", () => {
+  assert.equal(
+    customizationModule.isNailCustomization({
+      shape: "coffin",
+      color: "#d9a7a0",
+      finish: "gloss",
+      decoration: "none",
+      nailEdits: {
+        little: { color: "#a51f43", decoration: "pearls" },
+        middle: { color: "#c49a55", decoration: "gold-lines" },
+      },
+    }),
+    true
+  );
+
+  assert.equal(
+    customizationModule.isNailCustomization({
+      shape: "coffin",
+      color: "#d9a7a0",
+      finish: "gloss",
+      decoration: "none",
+      nailEdits: {
+        unknown: { color: "#a51f43", decoration: "pearls" },
+      },
+    }),
+    false
+  );
+
+  assert.equal(
+    customizationModule.isNailCustomization({
+      shape: "coffin",
+      color: "#d9a7a0",
+      finish: "gloss",
+      decoration: "none",
+      nailEdits: {
+        thumb: { color: "#123456", decoration: "pearls" },
+      },
+    }),
+    false
+  );
+
+  assert.equal(
+    customizationModule.isNailCustomization({
+      shape: "coffin",
+      color: "#d9a7a0",
+      finish: "gloss",
+      decoration: "none",
+      nailEdits: {
+        ring: { color: "#a51f43", decoration: "charms" },
+      },
+    }),
+    false
+  );
+});
+
+test("includes individual nail instructions in the saved design summary", () => {
+  assert.equal(
+    customizationModule.describeNailCustomization({
+      shape: "almond",
+      color: "#d9a7a0",
+      finish: "gloss",
+      decoration: "none",
+      nailEdits: {
+        little: { color: "#a51f43", decoration: "pearls" },
+      },
+    }),
+    "Almond · Blush rose · Gloss · No extra art · Individual nails: Pinky: Cherry red / Pearl accents"
+  );
+});
+
 test("creates a customer-readable customization summary", () => {
   assert.equal(
     customizationModule.describeNailCustomization({
