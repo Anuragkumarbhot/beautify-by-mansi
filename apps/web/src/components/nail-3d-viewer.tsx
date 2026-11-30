@@ -264,7 +264,7 @@ export function Nail3DViewer({
         }
       : defaultPalette;
 
-    const nailGeometry = createNailGeometry(customization?.shape ?? "almond");
+    const nailGeometry = createNailGeometry(customization?.shape ?? "square");
     const nailMaterial = new THREE.MeshPhysicalMaterial({
       color: palette.base,
       metalness: palette.metalness,
