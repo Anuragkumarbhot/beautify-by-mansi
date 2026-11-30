@@ -142,6 +142,51 @@ test("includes individual nail instructions in the saved design summary", () => 
   );
 });
 
+test("validates saved per-product design previews", () => {
+  const validPreview = {
+    productId: "rose-french",
+    customization: {
+      shape: "square",
+      color: "#d9a7a0",
+      finish: "gloss",
+      decoration: "none",
+      nailEdits: {
+        thumb: { color: "#641c37", decoration: "gold-lines" },
+      },
+    },
+  };
+
+  assert.equal(customizationModule.isSavedNailDesignPreview(validPreview), true);
+  assert.equal(
+    customizationModule.isSavedNailDesignPreview({
+      productId: "",
+      customization: validPreview.customization,
+    }),
+    false
+  );
+  assert.equal(
+    customizationModule.isSavedNailDesignPreview({
+      productId: "rose-french",
+      customization: { ...validPreview.customization, nailEdits: { unknown: {} } },
+    }),
+    false
+  );
+  assert.equal(customizationModule.isSavedNailDesignPreview(null), false);
+});
+
+test("nail position map covers the five fingers in render order", () => {
+  assert.deepEqual(
+    customizationModule.NAIL_POSITIONS.map((item) => [item.value, item.index]),
+    [
+      ["little", 0],
+      ["ring", 1],
+      ["middle", 2],
+      ["index", 3],
+      ["thumb", 4],
+    ]
+  );
+});
+
 test("creates a customer-readable customization summary", () => {
   assert.equal(
     customizationModule.describeNailCustomization({
