@@ -104,13 +104,14 @@ export function Nail3DViewer({
       : model3d
         ? "loading"
         : "illustrative";
-  const previewStatus: Record<PreviewMode, string> = {
+  const previewStatusByMode: Record<PreviewMode, string> = {
     loading: "Loading product model",
     loaded: "Product model loaded",
     error: "Model unavailable · Illustrative preview",
     unavailable: "3D unavailable · Product photo shown",
     illustrative: "Illustrative 3D preview",
-  }[previewMode] as Record<PreviewMode, string>;
+  };
+  const previewStatus = previewStatusByMode[previewMode];
 
   useEffect(() => {
     const canvas = canvasRef.current;
