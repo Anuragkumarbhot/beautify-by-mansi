@@ -40,7 +40,7 @@ export type NailCustomization = {
 };
 
 export const DEFAULT_NAIL_CUSTOMIZATION: NailCustomization = {
-  shape: "almond",
+  shape: "square",
   color: "#d9a7a0",
   finish: "gloss",
   decoration: "none",
