@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import ts from "typescript";
+
+const source = await readFile(
+  new URL("../apps/web/src/features/catalogue/nail-customization.ts", import.meta.url),
+  "utf8"
+);
+const compiled = ts.transpileModule(source, {
+  compilerOptions: {
+    module: ts.ModuleKind.ESNext,
+    target: ts.ScriptTarget.ES2020,
+  },
+}).outputText;
+const moduleUrl = "data:text/javascript;base64," + Buffer.from(compiled).toString("base64");
+const customizationModule = await import(moduleUrl);
+
+test("default nail customization is a valid supported configuration", () => {
+  assert.equal(
+    customizationModule.isNailCustomization(customizationModule.DEFAULT_NAIL_CUSTOMIZATION),
+    true
+  );
+});
+
+test("validates shape, colour, finish and decoration against supported options", () => {
+  assert.equal(
+    customizationModule.isNailCustomization({
+      shape: "coffin",
+      color: "#641c37",
+      finish: "chrome",
+      decoration: "pearls",
+    }),
+    true
+  );
+
+  assert.equal(
+    customizationModule.isNailCustomization({
+      shape: "stiletto",
+      color: "#641c37",
+      finish: "chrome",
+      decoration: "pearls",
+    }),
+    false
+  );
+  assert.equal(
+    customizationModule.isNailCustomization({
+      shape: "square",
+      color: "#123456",
+      finish: "gloss",
+      decoration: "none",
+    }),
+    false
+  );
+  assert.equal(
+    customizationModule.isNailCustomization({
+      shape: "almond",
+      color: "#d9a7a0",
+      finish: "glitter",
+      decoration: "none",
+    }),
+    false
+  );
+  assert.equal(
+    customizationModule.isNailCustomization({
+      shape: "almond",
+      color: "#d9a7a0",
+      finish: "gloss",
+      decoration: "charms",
+    }),
+    false
+  );
+});
+
+test("creates a customer-readable customization summary", () => {
+  assert.equal(
+    customizationModule.describeNailCustomization({
+      shape: "almond",
+      color: "#d9a7a0",
+      finish: "gloss",
+      decoration: "none",
+    }),
+    "Almond · Blush rose · Gloss · No extra art"
+  );
+});
