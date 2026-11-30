@@ -133,8 +133,6 @@ export function VirtualStore() {
   const selectedNailEdit = customization.nailEdits?.[selectedNailPosition];
   const selectedNailColor = selectedNailEdit?.color ?? customization.color;
   const selectedNailDecoration = selectedNailEdit?.decoration ?? customization.decoration;
-  const savedDesignMatchesProduct = savedDesign?.productId === selectedProduct?.id;
-
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(SAVED_DESIGN_KEY);
@@ -153,6 +151,7 @@ export function VirtualStore() {
     visibleProducts.find((product) => product.id === selectedId) ??
     visibleProducts[0] ??
     products[0];
+  const savedDesignMatchesProduct = savedDesign?.productId === selectedProduct.id;
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -478,7 +477,7 @@ export function VirtualStore() {
               </div>
               <section className={styles.perNailEditor} aria-label="Individual nail editor">
                 <div className={styles.perNailHeading}>
-                  **Individual nail editor**
+                  <strong>Individual nail editor</strong>
                   <span>Choose a nail, then set its colour and decoration.</span>
                 </div>
                 <div className={styles.nailSelector} aria-label="Choose a nail to edit">
