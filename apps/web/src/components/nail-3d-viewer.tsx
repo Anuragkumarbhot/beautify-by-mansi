@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { ProductCategory } from "@/features/catalogue/products";
+import type { NailCustomization, NailShape } from "@/features/catalogue/nail-customization";
 import styles from "./virtual-store.module.css";
 
 type Nail3DViewerProps = {
@@ -13,6 +14,7 @@ type Nail3DViewerProps = {
   category: ProductCategory;
   image: string;
   model3d?: string;
+  customization?: NailCustomization;
 };
 
 type PreviewMode = "loading" | "loaded" | "error" | "unavailable" | "illustrative";
@@ -35,16 +37,41 @@ const palettes: Record<string, Palette> = {
   "midnight-gloss": { base: "#30223f", accent: "#a78ab9", metalness: 0.2, roughness: 0.16 },
 };
 
-function createNailGeometry() {
+function createNailGeometry(nailShape: NailShape) {
   const shape = new THREE.Shape();
-  shape.moveTo(-0.2, -0.53);
-  shape.quadraticCurveTo(-0.25, -0.58, -0.25, -0.42);
-  shape.lineTo(-0.27, 0.3);
-  shape.quadraticCurveTo(-0.27, 0.62, 0, 0.69);
-  shape.quadraticCurveTo(0.27, 0.62, 0.27, 0.3);
-  shape.lineTo(0.25, -0.42);
-  shape.quadraticCurveTo(0.25, -0.58, 0.2, -0.53);
-  shape.quadraticCurveTo(0, -0.61, -0.2, -0.53);
+
+  if (nailShape === "coffin") {
+    shape.moveTo(-0.17, -0.55);
+    shape.quadraticCurveTo(-0.2, -0.57, -0.2, -0.48);
+    shape.lineTo(-0.17, 0.34);
+    shape.lineTo(-0.27, 0.61);
+    shape.quadraticCurveTo(-0.28, 0.67, -0.21, 0.68);
+    shape.lineTo(0.21, 0.68);
+    shape.quadraticCurveTo(0.28, 0.67, 0.27, 0.61);
+    shape.lineTo(0.17, 0.34);
+    shape.lineTo(0.2, -0.48);
+    shape.quadraticCurveTo(0.2, -0.57, 0.17, -0.55);
+    shape.quadraticCurveTo(0, -0.61, -0.17, -0.55);
+  } else if (nailShape === "square") {
+    shape.moveTo(-0.2, -0.55);
+    shape.quadraticCurveTo(-0.23, -0.58, -0.23, -0.48);
+    shape.lineTo(-0.23, 0.57);
+    shape.quadraticCurveTo(-0.23, 0.68, -0.12, 0.69);
+    shape.lineTo(0.12, 0.69);
+    shape.quadraticCurveTo(0.23, 0.68, 0.23, 0.57);
+    shape.lineTo(0.23, -0.48);
+    shape.quadraticCurveTo(0.23, -0.58, 0.2, -0.55);
+    shape.quadraticCurveTo(0, -0.61, -0.2, -0.55);
+  } else {
+    shape.moveTo(-0.16, -0.52);
+    shape.quadraticCurveTo(-0.2, -0.58, -0.2, -0.43);
+    shape.lineTo(-0.19, 0.32);
+    shape.quadraticCurveTo(-0.15, 0.57, 0, 0.69);
+    shape.quadraticCurveTo(0.15, 0.57, 0.19, 0.32);
+    shape.lineTo(0.2, -0.43);
+    shape.quadraticCurveTo(0.2, -0.58, 0.16, -0.52);
+    shape.quadraticCurveTo(0, -0.61, -0.16, -0.52);
+  }
 
   return new THREE.ExtrudeGeometry(shape, {
     depth: 0.065,
@@ -106,6 +133,7 @@ export function Nail3DViewer({
   category,
   image,
   model3d,
+  customization,
 }: Nail3DViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const groupRef = useRef<THREE.Group | null>(null);
@@ -179,7 +207,7 @@ export function Nail3DViewer({
     scene.add(group);
 
     let disposed = false;
-    if (model3d) {
+    if (model3d && !customization) {
       const loader = new GLTFLoader();
       loader.load(
         model3d,
@@ -213,14 +241,29 @@ export function Nail3DViewer({
       );
     }
 
-    const palette = palettes[productId] ?? {
+    const finishSettings = {
+      gloss: { metalness: 0.08, roughness: 0.12 },
+      matte: { metalness: 0.02, roughness: 0.72 },
+      chrome: { metalness: 0.9, roughness: 0.16 },
+      pearl: { metalness: 0.42, roughness: 0.2 },
+    } as const;
+    const defaultPalette = palettes[productId] ?? {
       base: category === "bridal" ? "#d6a98e" : category === "glam" ? "#79364e" : "#d9b4aa",
       accent: "#f8e4d8",
       metalness: 0.18,
       roughness: 0.2,
     };
+    const selectedFinish = customization ? finishSettings[customization.finish] : null;
+    const palette = customization
+      ? {
+          base: customization.color,
+          accent: "#fff0e6",
+          metalness: selectedFinish?.metalness ?? 0.08,
+          roughness: selectedFinish?.roughness ?? 0.12,
+        }
+      : defaultPalette;
 
-    const nailGeometry = createNailGeometry();
+    const nailGeometry = createNailGeometry(customization?.shape ?? "almond");
     const nailMaterial = new THREE.MeshPhysicalMaterial({
       color: palette.base,
       metalness: palette.metalness,
@@ -231,8 +274,8 @@ export function Nail3DViewer({
     });
     const accentMaterial = new THREE.MeshPhysicalMaterial({
       color: palette.accent,
-      metalness: 0.24,
-      roughness: 0.18,
+      metalness: customization ? palette.metalness : 0.24,
+      roughness: customization ? Math.max(0.12, palette.roughness - 0.02) : 0.18,
       clearcoat: 1,
     });
     const goldMaterial = new THREE.MeshStandardMaterial({
@@ -268,7 +311,7 @@ export function Nail3DViewer({
       nail.receiveShadow = true;
       nailGroup.add(nail);
 
-      if (productId === "rose-french" || productId === "bridal-glow") {
+      if (!customization && (productId === "rose-french" || productId === "bridal-glow")) {
         addFrenchTip(nailGroup, accentMaterial);
         if (productId === "bridal-glow") {
           addFineLine(nailGroup, [
@@ -279,7 +322,7 @@ export function Nail3DViewer({
         }
       }
 
-      if (productId === "velvet-wine") {
+      if (!customization && productId === "velvet-wine") {
         addFineLine(nailGroup, [
           new THREE.Vector3(0, -0.32, 0.105),
           new THREE.Vector3(0.015, 0.02, 0.105),
@@ -292,14 +335,14 @@ export function Nail3DViewer({
         }
       }
 
-      if (productId === "pearl-glaze") {
+      if (!customization && productId === "pearl-glaze") {
         const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), pearlMaterial);
         pearl.position.set(0, 0.1, 0.13);
         pearl.scale.set(1, 0.85, 0.48);
         nailGroup.add(pearl);
       }
 
-      if (productId === "cherry-chrome") {
+      if (!customization && productId === "cherry-chrome") {
         [-0.12, 0.02, 0.16].forEach((y) => {
           addFineLine(nailGroup, [
             new THREE.Vector3(-0.19, y - 0.06, 0.11),
@@ -309,7 +352,7 @@ export function Nail3DViewer({
         });
       }
 
-      if (productId === "soft-nude") {
+      if (!customization && productId === "soft-nude") {
         addFineLine(nailGroup, [
           new THREE.Vector3(-0.17, -0.22, 0.11),
           new THREE.Vector3(-0.12, 0.08, 0.11),
@@ -317,7 +360,7 @@ export function Nail3DViewer({
         ], goldMaterial, 0.006);
       }
 
-      if (productId === "golden-hour") {
+      if (!customization && productId === "golden-hour") {
         [-0.13, 0.02, 0.14].forEach((x, fleckIndex) => {
           const fleck = new THREE.Mesh(
             new THREE.SphereGeometry(fleckIndex === 1 ? 0.035 : 0.022, 10, 8),
@@ -329,7 +372,7 @@ export function Nail3DViewer({
         });
       }
 
-      if (productId === "midnight-gloss") {
+      if (!customization && productId === "midnight-gloss") {
         const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), silverMaterial);
         star.position.set(index % 2 === 0 ? -0.08 : 0.09, 0.16, 0.13);
         nailGroup.add(star);
@@ -338,7 +381,7 @@ export function Nail3DViewer({
         nailGroup.add(dot);
       }
 
-      if (productId === "bridal-glow" && index === 2) {
+      if (!customization && productId === "bridal-glow" && index === 2) {
         const gem = new THREE.Mesh(
           new THREE.OctahedronGeometry(0.105, 0),
           new THREE.MeshPhysicalMaterial({
@@ -353,9 +396,29 @@ export function Nail3DViewer({
         gem.rotation.y = Math.PI / 4;
         nailGroup.add(gem);
       }
+
+      if (customization?.decoration === "gold-lines") {
+        addFineLine(
+          nailGroup,
+          [
+            new THREE.Vector3(-0.12, -0.22, 0.12),
+            new THREE.Vector3(0, 0.02, 0.125),
+            new THREE.Vector3(0.12, 0.3, 0.12),
+          ],
+          goldMaterial,
+          0.009
+        );
+      }
+
+      if (customization?.decoration === "pearls" && index % 2 === 0) {
+        const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), pearlMaterial);
+        pearl.position.set(0, 0.08, 0.13);
+        pearl.scale.set(1, 0.85, 0.48);
+        nailGroup.add(pearl);
+      }
     });
 
-    if (productId === "pearl-glaze") {
+    if (!customization && productId === "pearl-glaze") {
       const centerPearl = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), pearlMaterial);
       centerPearl.position.set(0, 0.02, 0.31);
       centerPearl.scale.set(1, 1, 0.55);
@@ -434,7 +497,7 @@ export function Nail3DViewer({
       groupRef.current = null;
       cameraRef.current = null;
     };
-  }, [productId, category, model3d]);
+  }, [productId, category, model3d, customization]);
 
   function zoomBy(amount: number) {
     const camera = cameraRef.current;
@@ -473,11 +536,13 @@ export function Nail3DViewer({
       </div>
       <p className={styles.viewerHint}>Drag to rotate · Use + / − to zoom</p>
       <span className={styles.viewerDisclaimer}>
-        {previewMode === "loaded"
-          ? "Product-specific 3D model · Handmade finish may vary"
-          : previewMode === "unavailable"
-            ? "Product photo shown · 3D rendering unavailable"
-            : "Illustrative 3D sample · Actual nail art may vary"}
+        {customization
+          ? "Custom design concept · Not a confirmed catalogue option"
+          : previewMode === "loaded"
+            ? "Product-specific 3D model · Handmade finish may vary"
+            : previewMode === "unavailable"
+              ? "Product photo shown · 3D rendering unavailable"
+              : "Illustrative 3D sample · Actual nail art may vary"}
       </span>
     </div>
   );
