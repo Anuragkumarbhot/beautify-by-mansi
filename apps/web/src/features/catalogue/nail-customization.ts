@@ -109,3 +109,18 @@ export function describeNailCustomization(customization: NailCustomization): str
   }
   return summary.join(" · ");
 }
+
+export type SavedNailDesignPreview = {
+  productId: string;
+  customization: NailCustomization;
+};
+
+export function isSavedNailDesignPreview(value: unknown): value is SavedNailDesignPreview {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.productId === "string" &&
+    candidate.productId.trim().length > 0 &&
+    isNailCustomization(candidate.customization)
+  );
+}
