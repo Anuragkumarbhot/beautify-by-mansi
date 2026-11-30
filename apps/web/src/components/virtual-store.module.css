@@ -155,3 +155,22 @@
 .customizerReset{margin-top:12px;border:1px solid #d9c6bd;background:transparent;padding:7px 11px;color:#795565;font:inherit;font-size:10px;cursor:pointer}
 .customizerReset:focus-visible,.customizerGrid select:focus-visible{outline:2px solid #8b5b70;outline-offset:2px}
 @media(max-width:420px){.customizer{padding:12px}.customizerGrid{gap:8px}.customizerGrid select{font-size:10px}}
+
+.perNailEditor{margin:15px 0 0;padding-top:13px;border-top:1px solid #eadbd4}
+.perNailHeading{display:grid;gap:4px;color:#603b4b;font-size:11px}
+.perNailHeading span{color:#927e78;font-size:10px;font-weight:400;line-height:1.5}
+.nailSelector{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:11px 0 8px}
+.nailSelector button{min-width:0;min-height:35px;border:1px solid #e4d6d0;background:#fff;color:#806d68;padding:6px 3px;font:inherit;font-size:9px;cursor:pointer}
+.nailSelector button.activeNail{border-color:#603b4b;background:#603b4b;color:#fff}
+.nailSelector button:focus-visible,.customizerSave:focus-visible,.savedDesignPreview button:focus-visible{outline:2px solid #8b5b70;outline-offset:2px}
+.selectedNailLabel{margin:0 0 9px;color:#9a7b75;font-size:9px;letter-spacing:.06em;text-transform:uppercase}
+.savedDesignActions{display:grid;gap:9px;margin-top:12px}
+.customizerSave{justify-self:start;border:1px solid #b18a61;background:#603b4b;padding:9px 13px;color:#fff;font:inherit;font-size:10px;letter-spacing:.04em;cursor:pointer}
+.savedDesignPreview{border:1px solid #e8d9d1;background:#fff;padding:10px 12px;color:#71545b}
+.savedDesignPreview strong{font-family:Georgia,serif;font-size:14px;font-weight:400}
+.savedDesignPreview p{margin:5px 0 9px;color:#8c7771;font-size:10px;line-height:1.5}
+.savedDesignPreview button{border:1px solid #d9c6bd;background:#fbf6f2;padding:6px 9px;color:#795565;font:inherit;font-size:9px;cursor:pointer}
+@media(max-width:420px){
+.nailSelector{gap:3px}
+.nailSelector button{font-size:8px;padding:5px 1px}
+}
