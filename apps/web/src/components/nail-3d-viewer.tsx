@@ -144,10 +144,11 @@ export function Nail3DViewer({
     mode: PreviewMode;
   }>(() => ({
     modelKey: model3d,
-    mode: model3d ? "loading" : "illustrative",
+    mode: model3d && !customization ? "loading" : "illustrative",
   }));
-  const previewMode: PreviewMode =
-    modelState.modelKey === model3d
+  const previewMode: PreviewMode = customization
+    ? "illustrative"
+    : modelState.modelKey === model3d
       ? modelState.mode
       : model3d
         ? "loading"
