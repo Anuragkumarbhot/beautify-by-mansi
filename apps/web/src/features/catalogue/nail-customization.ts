@@ -17,6 +17,14 @@ export const NAIL_DECORATIONS = [
   { value: "pearls", label: "Pearl accents" },
 ] as const;
 
+export const NAIL_POSITIONS = [
+  { value: "little", label: "Pinky", index: 0 },
+  { value: "ring", label: "Ring", index: 1 },
+  { value: "middle", label: "Middle", index: 2 },
+  { value: "index", label: "Index", index: 3 },
+  { value: "thumb", label: "Thumb", index: 4 },
+] as const;
+
 export const NAIL_CUSTOM_COLORS = [
   { value: "#d9a7a0", label: "Blush rose" },
   { value: "#c99d8d", label: "Soft nude" },
@@ -31,12 +39,20 @@ export const NAIL_CUSTOM_COLORS = [
 export type NailShape = (typeof NAIL_SHAPES)[number]["value"];
 export type NailFinish = (typeof NAIL_FINISHES)[number]["value"];
 export type NailDecoration = (typeof NAIL_DECORATIONS)[number]["value"];
+export type NailPosition = (typeof NAIL_POSITIONS)[number]["value"];
+export type NailCustomColor = (typeof NAIL_CUSTOM_COLORS)[number]["value"];
+
+export type NailEdit = {
+  color: NailCustomColor;
+  decoration: NailDecoration;
+};
 
 export type NailCustomization = {
   shape: NailShape;
-  color: (typeof NAIL_CUSTOM_COLORS)[number]["value"];
+  color: NailCustomColor;
   finish: NailFinish;
   decoration: NailDecoration;
+  nailEdits?: Partial<Record<NailPosition, NailEdit>>;
 };
 
 export const DEFAULT_NAIL_CUSTOMIZATION: NailCustomization = {
@@ -53,7 +69,22 @@ export function isNailCustomization(value: unknown): value is NailCustomization 
     NAIL_SHAPES.some((item) => item.value === candidate.shape) &&
     NAIL_CUSTOM_COLORS.some((item) => item.value === candidate.color) &&
     NAIL_FINISHES.some((item) => item.value === candidate.finish) &&
-    NAIL_DECORATIONS.some((item) => item.value === candidate.decoration)
+    NAIL_DECORATIONS.some((item) => item.value === candidate.decoration) &&
+    (candidate.nailEdits === undefined ||
+      (typeof candidate.nailEdits === "object" &&
+        candidate.nailEdits !== null &&
+        !Array.isArray(candidate.nailEdits) &&
+        Object.entries(candidate.nailEdits as Record<string, unknown>).every(([position, edit]) =>
+          NAIL_POSITIONS.some((item) => item.value === position) &&
+          typeof edit === "object" &&
+          edit !== null &&
+          NAIL_CUSTOM_COLORS.some(
+            (item) => item.value === (edit as Record<string, unknown>).color
+          ) &&
+          NAIL_DECORATIONS.some(
+            (item) => item.value === (edit as Record<string, unknown>).decoration
+          )
+        )))
   );
 }
 
@@ -62,5 +93,19 @@ export function describeNailCustomization(customization: NailCustomization): str
   const color = NAIL_CUSTOM_COLORS.find((item) => item.value === customization.color)?.label ?? customization.color;
   const finish = NAIL_FINISHES.find((item) => item.value === customization.finish)?.label ?? customization.finish;
   const decoration = NAIL_DECORATIONS.find((item) => item.value === customization.decoration)?.label ?? customization.decoration;
-  return [shape, color, finish, decoration].join(" · ");
+  const summary = [shape, color, finish, decoration];
+  const individualEdits = NAIL_POSITIONS.flatMap((position) => {
+    const edit = customization.nailEdits?.[position.value];
+    if (!edit) return [];
+    const editColor =
+      NAIL_CUSTOM_COLORS.find((item) => item.value === edit.color)?.label ?? edit.color;
+    const editDecoration =
+      NAIL_DECORATIONS.find((item) => item.value === edit.decoration)?.label ?? edit.decoration;
+    return [position.label + ": " + editColor + " / " + editDecoration];
+  });
+
+  if (individualEdits.length) {
+    summary.push("Individual nails: " + individualEdits.join("; "));
+  }
+  return summary.join(" · ");
 }
