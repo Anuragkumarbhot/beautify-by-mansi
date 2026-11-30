@@ -11,6 +11,14 @@ import {
   type Product,
   type ProductCategory,
 } from "@/features/catalogue/products";
+import {
+  DEFAULT_NAIL_CUSTOMIZATION,
+  NAIL_CUSTOM_COLORS,
+  NAIL_DECORATIONS,
+  NAIL_FINISHES,
+  NAIL_SHAPES,
+  type NailCustomization,
+} from "@/features/catalogue/nail-customization";
 import styles from "./virtual-store.module.css";
 
 type Nail3DViewerProps = {
@@ -97,6 +105,7 @@ export function VirtualStore() {
   const [size, setSize] = useState("");
   const [sizingNotes, setSizingNotes] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [customization, setCustomization] = useState<NailCustomization>(DEFAULT_NAIL_CUSTOMIZATION);
 
   const visibleProducts = products.filter(
     (product) => filter === "all" || product.category === filter
@@ -157,6 +166,7 @@ export function VirtualStore() {
       image: selectedProduct.image,
       size,
       sizingNotes: sizingNotes.trim() || undefined,
+      customization,
     });
     setFeedback(selectedProduct.name + " has been added to your bag.");
   }
@@ -302,12 +312,84 @@ export function VirtualStore() {
               category={selectedProduct.category}
               image={selectedProduct.image}
               model3d={selectedProduct.model3d}
+              customization={customization}
             />
           </div>
           <div className={styles.productInfo}>
             <p className={styles.eyebrow}>{selectedProduct.tag}</p>
             <h3>{selectedProduct.name}</h3>
             <p className={styles.productDescription}>{selectedProduct.description}</p>
+            <fieldset className={styles.customizer}>
+              <legend>Try the 3D design customizer</legend>
+              <p className={styles.customizerNote}>
+                Explore a visual concept. Custom settings are saved with your enquiry but are not yet confirmed product options.
+              </p>
+              <div className={styles.customizerGrid}>
+                <label>
+                  Nail shape
+                  <select
+                    value={customization.shape}
+                    onChange={(event) => setCustomization((current) => ({
+                      ...current,
+                      shape: event.target.value as NailCustomization["shape"],
+                    }))}
+                  >
+                    {NAIL_SHAPES.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Base colour
+                  <select
+                    value={customization.color}
+                    onChange={(event) => setCustomization((current) => ({
+                      ...current,
+                      color: event.target.value as NailCustomization["color"],
+                    }))}
+                  >
+                    {NAIL_CUSTOM_COLORS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Finish
+                  <select
+                    value={customization.finish}
+                    onChange={(event) => setCustomization((current) => ({
+                      ...current,
+                      finish: event.target.value as NailCustomization["finish"],
+                    }))}
+                  >
+                    {NAIL_FINISHES.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Decoration
+                  <select
+                    value={customization.decoration}
+                    onChange={(event) => setCustomization((current) => ({
+                      ...current,
+                      decoration: event.target.value as NailCustomization["decoration"],
+                    }))}
+                  >
+                    {NAIL_DECORATIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <button
+                className={styles.customizerReset}
+                type="button"
+                onClick={() => setCustomization(DEFAULT_NAIL_CUSTOMIZATION)}
+              >
+                Reset design
+              </button>
+            </fieldset>
             <strong className={styles.productPrice}>{formatPrice(selectedProduct.price)}</strong>
             <label className={styles.fieldLabel} htmlFor="virtual-nail-size">Choose your nail size</label>
             <select
