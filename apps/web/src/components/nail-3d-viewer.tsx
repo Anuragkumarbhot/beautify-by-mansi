@@ -265,13 +265,25 @@ export function Nail3DViewer({
       : defaultPalette;
 
     const nailGeometry = createNailGeometry(customization?.shape ?? "square");
+    const finishClearcoat = customization?.finish === "matte"
+      ? 0.02
+      : customization?.finish === "chrome"
+        ? 0.85
+        : 1;
+    const finishClearcoatRoughness = customization?.finish === "matte"
+      ? 0.68
+      : customization?.finish === "pearl"
+        ? 0.2
+        : customization?.finish === "chrome"
+          ? 0.12
+          : 0.08;
     const nailMaterial = new THREE.MeshPhysicalMaterial({
       color: palette.base,
       metalness: palette.metalness,
       roughness: palette.roughness,
-      clearcoat: 1,
-      clearcoatRoughness: 0.08,
-      reflectivity: 0.9,
+      clearcoat: finishClearcoat,
+      clearcoatRoughness: finishClearcoatRoughness,
+      reflectivity: customization?.finish === "chrome" ? 1 : 0.9,
     });
     const accentMaterial = new THREE.MeshPhysicalMaterial({
       color: palette.accent,
@@ -525,10 +537,12 @@ export function Nail3DViewer({
       <canvas
         ref={canvasRef}
         className={styles.nailCanvas}
-        aria-label={"Interactive illustrative 3D model of " + productName + " press-on nails. Drag to rotate and use zoom controls."}
+        aria-label={customization
+          ? "Interactive custom design concept preview for " + productName + " press-on nails. Drag to rotate and use zoom controls."
+          : "Interactive 3D preview of " + productName + " press-on nails. Drag to rotate and use zoom controls."}
       />
       <div className={styles.viewerTopline}>
-        <span aria-live="polite">{previewStatus}</span>
+        <span aria-live="polite">{customization ? "Custom design concept preview" : previewStatus}</span>
         <div className={styles.viewerControls}>
           <button type="button" onClick={() => zoomBy(-0.35)} aria-label="Zoom in">+</button>
           <button type="button" onClick={() => zoomBy(0.35)} aria-label="Zoom out">−</button>
