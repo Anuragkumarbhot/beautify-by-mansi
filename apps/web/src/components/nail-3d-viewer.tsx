@@ -312,7 +312,7 @@ export function Nail3DViewer({
     const rotations = [-0.34, -0.17, 0, 0.17, 0.34];
 
     offsets.forEach((offset, index) => {
-      const nailPosition = NAIL_POSITIONS[index];
+      const nailPosition = NAIL_POSITIONS[index] ?? NAIL_POSITIONS[0];
       const nailEdit = customization?.nailEdits?.[nailPosition.value];
       const nailDecoration = nailEdit?.decoration ?? customization?.decoration;
       const nailGroup = new THREE.Group();
@@ -510,6 +510,7 @@ export function Nail3DViewer({
       canvas.removeEventListener("pointercancel", onPointerUp);
       canvas.removeEventListener("wheel", onWheel);
       disposeObject3D(scene);
+      nailMaterial.dispose();
       renderer.dispose();
       renderRef.current = null;
       groupRef.current = null;
