@@ -145,3 +145,13 @@
 .deferredViewerHost{position:absolute;inset:0}
 .viewerLoading{position:absolute;inset:0;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 44%,#fffaf5 0,#f0e2dc 66%,#dfcbc3 100%);color:#80636a;text-align:center;font-size:11px;line-height:1.6;letter-spacing:.06em}
 .nailViewer[data-webgl="unavailable"] .viewerFallback{opacity:1;filter:none}
+
+.customizer{width:min(100%,460px);margin:0 0 20px;padding:15px;border:1px solid #eadbd4;background:linear-gradient(145deg,#fffdfa,#fbf4f0)}
+.customizer legend{padding:0 6px;color:#603b4b;font-family:Georgia,serif;font-size:17px}
+.customizerNote{margin:0 0 12px;color:#927e78;font-size:10px;line-height:1.6}
+.customizerGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.customizerGrid label{display:grid;gap:6px;color:#705d58;font-size:10px;letter-spacing:.04em}
+.customizerGrid select{width:100%;min-height:39px;border:1px solid #dfd1ca;background:#fff;padding:8px 10px;color:#392a2c;font:inherit;font-size:11px}
+.customizerReset{margin-top:12px;border:1px solid #d9c6bd;background:transparent;padding:7px 11px;color:#795565;font:inherit;font-size:10px;cursor:pointer}
+.customizerReset:focus-visible,.customizerGrid select:focus-visible{outline:2px solid #8b5b70;outline-offset:2px}
+@media(max-width:420px){.customizer{padding:12px}.customizerGrid{gap:8px}.customizerGrid select{font-size:10px}}
