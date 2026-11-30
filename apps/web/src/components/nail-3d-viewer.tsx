@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { ProductCategory } from "@/features/catalogue/products";
-import type { NailCustomization, NailShape } from "@/features/catalogue/nail-customization";
+import { NAIL_POSITIONS, type NailCustomization, type NailShape } from "@/features/catalogue/nail-customization";
 import styles from "./virtual-store.module.css";
 
 type Nail3DViewerProps = {
@@ -312,6 +312,9 @@ export function Nail3DViewer({
     const rotations = [-0.34, -0.17, 0, 0.17, 0.34];
 
     offsets.forEach((offset, index) => {
+      const nailPosition = NAIL_POSITIONS[index];
+      const nailEdit = customization?.nailEdits?.[nailPosition.value];
+      const nailDecoration = nailEdit?.decoration ?? customization?.decoration;
       const nailGroup = new THREE.Group();
       nailGroup.position.set(offset, Math.abs(offset) * -0.16, index === 2 ? 0.12 : 0);
       nailGroup.rotation.z = rotations[index];
@@ -319,7 +322,9 @@ export function Nail3DViewer({
       nailGroup.scale.set(scale, index === 0 || index === 4 ? 0.88 : 1, 1);
       proceduralGroup.add(nailGroup);
 
-      const nail = new THREE.Mesh(nailGeometry, nailMaterial);
+      const fingerMaterial = nailMaterial.clone();
+      fingerMaterial.color.set(nailEdit?.color ?? palette.base);
+      const nail = new THREE.Mesh(nailGeometry, fingerMaterial);
       nail.castShadow = true;
       nail.receiveShadow = true;
       nailGroup.add(nail);
@@ -410,7 +415,7 @@ export function Nail3DViewer({
         nailGroup.add(gem);
       }
 
-      if (customization?.decoration === "gold-lines") {
+      if (customization && nailDecoration === "gold-lines") {
         addFineLine(
           nailGroup,
           [
@@ -423,7 +428,7 @@ export function Nail3DViewer({
         );
       }
 
-      if (customization?.decoration === "pearls" && index % 2 === 0) {
+      if (customization && nailDecoration === "pearls") {
         const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), pearlMaterial);
         pearl.position.set(0, 0.08, 0.13);
         pearl.scale.set(1, 0.85, 0.48);
