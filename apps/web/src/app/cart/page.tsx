@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { StoreHeader } from "@/components/store-header";
 import { useCart } from "@/features/cart/cart-context";
 import { formatPrice } from "@/features/catalogue/products";
+import { describeNailCustomization } from "@/features/catalogue/nail-customization";
 
 const WHATSAPP_NUMBER = "919877339755";
 
@@ -34,6 +35,7 @@ export default function CartPage() {
     const orderLines = items.map((item) =>
       "- " + item.name + " | Size: " + item.size +
       (item.sizingNotes ? " | Sizing: " + item.sizingNotes : "") +
+      (item.customization ? " | Custom design concept: " + describeNailCustomization(item.customization) : "") +
       " | Qty: " + item.quantity + " | " + formatPrice(item.price * item.quantity)
     );
     const message = [
@@ -86,6 +88,7 @@ export default function CartPage() {
                     <h2><Link href={"/shop/" + item.slug}>{item.name}</Link></h2>
                     <p>Size: {item.size}</p>
                     {item.sizingNotes && <p>Sizing note: {item.sizingNotes}</p>}
+                    {item.customization && <p>Custom design concept: {describeNailCustomization(item.customization)}</p>}
                     <strong>{formatPrice(item.price)}</strong>
                     <div className="quantity-control">
                       <button type="button" aria-label={"Decrease quantity of " + item.name} onClick={() => updateQuantity(item.key, Math.max(1, item.quantity - 1))}>−</button>
