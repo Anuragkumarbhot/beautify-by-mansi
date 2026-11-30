@@ -15,6 +15,8 @@ type Nail3DViewerProps = {
   model3d?: string;
 };
 
+type PreviewMode = "loading" | "loaded" | "error" | "unavailable" | "illustrative";
+
 type Palette = {
   base: string;
   accent: string;
@@ -89,12 +91,28 @@ export function Nail3DViewer({
   const groupRef = useRef<THREE.Group | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const renderRef = useRef<(() => void) | null>(null);
-  const [previewStatus, setPreviewStatus] = useState(
-    model3d ? "Loading product model" : "Illustrative 3D preview"
-  );
+  const [modelState, setModelState] = useState<{
+    modelKey: string | undefined;
+    mode: PreviewMode;
+  }>(() => ({
+    modelKey: model3d,
+    mode: model3d ? "loading" : "illustrative",
+  }));
+  const previewMode: PreviewMode =
+    modelState.modelKey === model3d
+      ? modelState.mode
+      : model3d
+        ? "loading"
+        : "illustrative";
+  const previewStatus: Record<PreviewMode, string> = {
+    loading: "Loading product model",
+    loaded: "Product model loaded",
+    error: "Model unavailable · Illustrative preview",
+    unavailable: "3D unavailable · Product photo shown",
+    illustrative: "Illustrative 3D preview",
+  }[previewMode] as Record<PreviewMode, string>;
 
   useEffect(() => {
-    setPreviewStatus(model3d ? "Loading product model" : "Illustrative 3D preview");
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -107,7 +125,7 @@ export function Nail3DViewer({
         powerPreference: "low-power",
       });
     } catch {
-      setPreviewStatus("3D unavailable · Product photo shown");
+      setModelState({ modelKey: model3d, mode: "unavailable" });
       canvas.dataset.webgl = "unavailable";
       canvas.style.display = "none";
       return;
@@ -168,13 +186,13 @@ export function Nail3DViewer({
           });
           proceduralGroup.visible = false;
           group.add(gltf.scene);
-          setPreviewStatus("Product model loaded");
+          setModelState({ modelKey: model3d, mode: "loaded" });
           renderRef.current?.();
         },
         undefined,
         () => {
           // Keep the procedural preview visible if an optional model is unavailable.
-          setPreviewStatus("Model unavailable · Illustrative preview");
+          setModelState({ modelKey: model3d, mode: "error" });
         }
       );
     }
@@ -446,7 +464,7 @@ export function Nail3DViewer({
       </div>
       <p className={styles.viewerHint}>Drag to rotate · Use + / − to zoom</p>
       <span className={styles.viewerDisclaimer}>
-        {previewStatus === "Product model loaded"
+        {previewMode === "loaded"
           ? "Product-specific 3D model · Handmade finish may vary"
           : "Illustrative 3D sample · Actual nail art may vary"}
       </span>
