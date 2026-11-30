@@ -14,7 +14,6 @@ import {
 import {
   DEFAULT_NAIL_CUSTOMIZATION,
   describeNailCustomization,
-  isNailCustomization,
   isSavedNailDesignPreview,
   NAIL_CUSTOM_COLORS,
   NAIL_DECORATIONS,
