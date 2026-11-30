@@ -34,6 +34,9 @@ jobs:
       - name: Run existing V1 and V2 security tests
         run: npm test
 
+      - name: Validate configured 3D product assets
+        run: npm run validate:3d-assets
+
       - name: Type-check V2
         run: npm run typecheck:web
 
