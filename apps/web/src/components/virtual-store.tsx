@@ -27,6 +27,7 @@ type Nail3DViewerProps = {
   category: ProductCategory;
   image: string;
   model3d?: string;
+  customization?: NailCustomization;
 };
 
 const Nail3DViewer = dynamic(
