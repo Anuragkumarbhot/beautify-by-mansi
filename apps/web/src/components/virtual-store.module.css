@@ -144,3 +144,4 @@
 
 .deferredViewerHost{position:absolute;inset:0}
 .viewerLoading{position:absolute;inset:0;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 44%,#fffaf5 0,#f0e2dc 66%,#dfcbc3 100%);color:#80636a;text-align:center;font-size:11px;line-height:1.6;letter-spacing:.06em}
+.nailViewer[data-webgl="unavailable"] .viewerFallback{opacity:1;filter:none}
