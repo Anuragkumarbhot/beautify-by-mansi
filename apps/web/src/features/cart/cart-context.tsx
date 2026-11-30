@@ -1,5 +1,7 @@
 "use client";
 
+import type { NailCustomization } from "@/features/catalogue/nail-customization";
+import { isNailCustomization } from "@/features/catalogue/nail-customization";
 import {
   createContext,
   useCallback,
@@ -19,6 +21,7 @@ export type CartItem = {
   image: string;
   size: string;
   sizingNotes?: string;
+  customization?: NailCustomization;
   quantity: number;
 };
 
@@ -59,7 +62,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 typeof item.size === "string" &&
                 typeof item.quantity === "number" &&
                 Number.isInteger(item.quantity) &&
-                item.quantity > 0
+                item.quantity > 0 &&
+                (item.customization === undefined || isNailCustomization(item.customization))
             )
           );
           setItems(safeItems);
@@ -81,7 +85,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [hydrated, items]);
 
   const addItem = useCallback((item: AddCartItem) => {
-    const key = [item.productId, item.size, item.sizingNotes?.trim() ?? ""].join("::");
+    const baseKey = [item.productId, item.size, item.sizingNotes?.trim() ?? ""].join("::");
+    const key = item.customization
+      ? baseKey + "::" + JSON.stringify(item.customization)
+      : baseKey;
     setItems((current) => {
       const existing = current.find((entry) => entry.key === key);
       if (existing) {
