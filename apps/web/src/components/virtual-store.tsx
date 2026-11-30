@@ -15,6 +15,7 @@ import {
   DEFAULT_NAIL_CUSTOMIZATION,
   describeNailCustomization,
   isNailCustomization,
+  isSavedNailDesignPreview,
   NAIL_CUSTOM_COLORS,
   NAIL_DECORATIONS,
   NAIL_FINISHES,
@@ -23,6 +24,7 @@ import {
   type NailCustomization,
   type NailEdit,
   type NailPosition,
+  type SavedNailDesignPreview,
 } from "@/features/catalogue/nail-customization";
 import styles from "./virtual-store.module.css";
 
@@ -101,20 +103,6 @@ const filters: { value: Filter; label: string }[] = [
 const nailSizes = ["XS", "S", "M", "L", "XL", "Custom sizing / size kit"];
 const SAVED_DESIGN_KEY = "beautify-by-mansi-v2-saved-nail-preview";
 
-type SavedDesignPreview = {
-  productId: string;
-  customization: NailCustomization;
-};
-
-function isSavedDesignPreview(value: unknown): value is SavedDesignPreview {
-  return Boolean(
-    value &&
-      typeof value === "object" &&
-      typeof (value as Record<string, unknown>).productId === "string" &&
-      isNailCustomization((value as Record<string, unknown>).customization)
-  );
-}
-
 export function VirtualStore() {
   const { addItem } = useCart();
   const [filter, setFilter] = useState<Filter>("all");
@@ -129,7 +117,7 @@ export function VirtualStore() {
   const [customization, setCustomization] = useState<NailCustomization>(DEFAULT_NAIL_CUSTOMIZATION);
   const [customizationEnabled, setCustomizationEnabled] = useState(false);
   const [selectedNailPosition, setSelectedNailPosition] = useState<NailPosition>("little");
-  const [savedDesign, setSavedDesign] = useState<SavedDesignPreview | null>(null);
+  const [savedDesign, setSavedDesign] = useState<SavedNailDesignPreview | null>(null);
   const selectedNailEdit = customization.nailEdits?.[selectedNailPosition];
   const selectedNailColor = selectedNailEdit?.color ?? customization.color;
   const selectedNailDecoration = selectedNailEdit?.decoration ?? customization.decoration;
@@ -138,7 +126,7 @@ export function VirtualStore() {
       const raw = window.localStorage.getItem(SAVED_DESIGN_KEY);
       if (!raw) return;
       const parsed: unknown = JSON.parse(raw);
-      if (isSavedDesignPreview(parsed)) setSavedDesign(parsed);
+      if (isSavedNailDesignPreview(parsed)) setSavedDesign(parsed);
     } catch {
       // A saved preview is optional; malformed storage must not block the showroom.
     }
@@ -208,7 +196,7 @@ export function VirtualStore() {
   }
 
   function saveDesignPreview() {
-    const snapshot: SavedDesignPreview = {
+    const snapshot: SavedNailDesignPreview = {
       productId: selectedProduct.id,
       customization,
     };
