@@ -13,11 +13,16 @@ import {
 } from "@/features/catalogue/products";
 import {
   DEFAULT_NAIL_CUSTOMIZATION,
+  describeNailCustomization,
+  isNailCustomization,
   NAIL_CUSTOM_COLORS,
   NAIL_DECORATIONS,
   NAIL_FINISHES,
+  NAIL_POSITIONS,
   NAIL_SHAPES,
   type NailCustomization,
+  type NailEdit,
+  type NailPosition,
 } from "@/features/catalogue/nail-customization";
 import styles from "./virtual-store.module.css";
 
@@ -94,6 +99,21 @@ const filters: { value: Filter; label: string }[] = [
 ];
 
 const nailSizes = ["XS", "S", "M", "L", "XL", "Custom sizing / size kit"];
+const SAVED_DESIGN_KEY = "beautify-by-mansi-v2-saved-nail-preview";
+
+type SavedDesignPreview = {
+  productId: string;
+  customization: NailCustomization;
+};
+
+function isSavedDesignPreview(value: unknown): value is SavedDesignPreview {
+  return Boolean(
+    value &&
+      typeof value === "object" &&
+      typeof (value as Record<string, unknown>).productId === "string" &&
+      isNailCustomization((value as Record<string, unknown>).customization)
+  );
+}
 
 export function VirtualStore() {
   const { addItem } = useCart();
@@ -108,6 +128,23 @@ export function VirtualStore() {
   const [feedback, setFeedback] = useState("");
   const [customization, setCustomization] = useState<NailCustomization>(DEFAULT_NAIL_CUSTOMIZATION);
   const [customizationEnabled, setCustomizationEnabled] = useState(false);
+  const [selectedNailPosition, setSelectedNailPosition] = useState<NailPosition>("little");
+  const [savedDesign, setSavedDesign] = useState<SavedDesignPreview | null>(null);
+  const selectedNailEdit = customization.nailEdits?.[selectedNailPosition];
+  const selectedNailColor = selectedNailEdit?.color ?? customization.color;
+  const selectedNailDecoration = selectedNailEdit?.decoration ?? customization.decoration;
+  const savedDesignMatchesProduct = savedDesign?.productId === selectedProduct?.id;
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(SAVED_DESIGN_KEY);
+      if (!raw) return;
+      const parsed: unknown = JSON.parse(raw);
+      if (isSavedDesignPreview(parsed)) setSavedDesign(parsed);
+    } catch {
+      // A saved preview is optional; malformed storage must not block the showroom.
+    }
+  }, []);
 
   const visibleProducts = products.filter(
     (product) => filter === "all" || product.category === filter
@@ -145,9 +182,52 @@ export function VirtualStore() {
 
   function selectProduct(product: Product) {
     setSelectedId(product.id);
+    setCustomization(DEFAULT_NAIL_CUSTOMIZATION);
+    setCustomizationEnabled(false);
+    setSelectedNailPosition("little");
     setSize("");
     setSizingNotes("");
     setFeedback("");
+  }
+
+  function updateSelectedNail(patch: Partial<NailEdit>) {
+    setCustomizationEnabled(true);
+    setCustomization((current) => {
+      const existing = current.nailEdits?.[selectedNailPosition];
+      return {
+        ...current,
+        nailEdits: {
+          ...current.nailEdits,
+          [selectedNailPosition]: {
+            color: existing?.color ?? current.color,
+            decoration: existing?.decoration ?? current.decoration,
+            ...patch,
+          },
+        },
+      };
+    });
+  }
+
+  function saveDesignPreview() {
+    const snapshot: SavedDesignPreview = {
+      productId: selectedProduct.id,
+      customization,
+    };
+    try {
+      window.localStorage.setItem(SAVED_DESIGN_KEY, JSON.stringify(snapshot));
+      setSavedDesign(snapshot);
+      setCustomizationEnabled(true);
+      setFeedback("Your design preview has been saved on this device.");
+    } catch {
+      setFeedback("This device could not save the preview. You can still add the design to your bag.");
+    }
+  }
+
+  function loadSavedDesignPreview() {
+    if (!savedDesign || savedDesign.productId !== selectedProduct.id) return;
+    setCustomization(savedDesign.customization);
+    setCustomizationEnabled(true);
+    setFeedback("Your saved design preview has been restored.");
   }
 
   function handleAddToBag() {
@@ -396,12 +476,75 @@ export function VirtualStore() {
                   </select>
                 </label>
               </div>
+              <section className={styles.perNailEditor} aria-label="Individual nail editor">
+                <div className={styles.perNailHeading}>
+                  **Individual nail editor**
+                  <span>Choose a nail, then set its colour and decoration.</span>
+                </div>
+                <div className={styles.nailSelector} aria-label="Choose a nail to edit">
+                  {NAIL_POSITIONS.map((position) => (
+                    <button
+                      key={position.value}
+                      type="button"
+                      className={selectedNailPosition === position.value ? styles.activeNail : ""}
+                      aria-pressed={selectedNailPosition === position.value}
+                      onClick={() => setSelectedNailPosition(position.value)}
+                    >
+                      {position.label}
+                    </button>
+                  ))}
+                </div>
+                <p className={styles.selectedNailLabel}>
+                  Editing: {NAIL_POSITIONS.find((position) => position.value === selectedNailPosition)?.label}
+                </p>
+                <div className={styles.customizerGrid}>
+                  <label>
+                    Selected nail colour
+                    <select
+                      value={selectedNailColor}
+                      onChange={(event) => updateSelectedNail({
+                        color: event.target.value as NailCustomization["color"],
+                      })}
+                    >
+                      {NAIL_CUSTOM_COLORS.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Selected nail decoration
+                    <select
+                      value={selectedNailDecoration}
+                      onChange={(event) => updateSelectedNail({
+                        decoration: event.target.value as NailCustomization["decoration"],
+                      })}
+                    >
+                      {NAIL_DECORATIONS.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </section>
+              <div className={styles.savedDesignActions}>
+                <button className={styles.customizerSave} type="button" onClick={saveDesignPreview}>
+                  Save design preview
+                </button>
+                {savedDesignMatchesProduct && savedDesign && (
+                  <div className={styles.savedDesignPreview} role="status">
+                    <strong>Saved design preview</strong>
+                    <p>{describeNailCustomization(savedDesign.customization)}</p>
+                    <button type="button" onClick={loadSavedDesignPreview}>Load saved preview</button>
+                  </div>
+                )}
+              </div>
               <button
                 className={styles.customizerReset}
                 type="button"
                 onClick={() => {
                   setCustomization(DEFAULT_NAIL_CUSTOMIZATION);
                   setCustomizationEnabled(false);
+                  setSelectedNailPosition("little");
                 }}
               >
                 Reset design
