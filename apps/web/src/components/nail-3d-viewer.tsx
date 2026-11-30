@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { ProductCategory } from "@/features/catalogue/products";
@@ -89,8 +89,12 @@ export function Nail3DViewer({
   const groupRef = useRef<THREE.Group | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const renderRef = useRef<(() => void) | null>(null);
+  const [previewStatus, setPreviewStatus] = useState(
+    model3d ? "Loading product model" : "Illustrative 3D preview"
+  );
 
   useEffect(() => {
+    setPreviewStatus(model3d ? "Loading product model" : "Illustrative 3D preview");
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -103,6 +107,7 @@ export function Nail3DViewer({
         powerPreference: "low-power",
       });
     } catch {
+      setPreviewStatus("3D unavailable · Product photo shown");
       canvas.dataset.webgl = "unavailable";
       canvas.style.display = "none";
       return;
@@ -163,11 +168,13 @@ export function Nail3DViewer({
           });
           proceduralGroup.visible = false;
           group.add(gltf.scene);
+          setPreviewStatus("Product model loaded");
           renderRef.current?.();
         },
         undefined,
         () => {
           // Keep the procedural preview visible if an optional model is unavailable.
+          setPreviewStatus("Model unavailable · Illustrative preview");
         }
       );
     }
@@ -430,7 +437,7 @@ export function Nail3DViewer({
         aria-label={"Interactive illustrative 3D model of " + productName + " press-on nails. Drag to rotate and use zoom controls."}
       />
       <div className={styles.viewerTopline}>
-        <span>3D DESIGN PREVIEW</span>
+        <span aria-live="polite">{previewStatus}</span>
         <div className={styles.viewerControls}>
           <button type="button" onClick={() => zoomBy(-0.35)} aria-label="Zoom in">+</button>
           <button type="button" onClick={() => zoomBy(0.35)} aria-label="Zoom out">−</button>
@@ -438,7 +445,11 @@ export function Nail3DViewer({
         </div>
       </div>
       <p className={styles.viewerHint}>Drag to rotate · Use + / − to zoom</p>
-      <span className={styles.viewerDisclaimer}>Illustrative 3D sample · Actual nail art may vary</span>
+      <span className={styles.viewerDisclaimer}>
+        {previewStatus === "Product model loaded"
+          ? "Product-specific 3D model · Handmade finish may vary"
+          : "Illustrative 3D sample · Actual nail art may vary"}
+      </span>
     </div>
   );
 }
