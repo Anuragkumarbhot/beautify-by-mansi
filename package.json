@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "test": "node --test",
+    "validate:3d-assets": "node scripts/validate-3d-assets.mjs",
     "dev:web": "npm run dev --workspace @beautify-by-mansi/web",
     "build:web": "npm run build --workspace @beautify-by-mansi/web",
     "start:web": "npm run start --workspace @beautify-by-mansi/web",
