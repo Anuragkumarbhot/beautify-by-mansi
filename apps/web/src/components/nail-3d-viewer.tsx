@@ -80,6 +80,26 @@ function addFrenchTip(parent: THREE.Group, material: THREE.Material) {
   parent.add(tip);
 }
 
+function disposeObject3D(root: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    geometries.add(object.geometry);
+    const meshMaterials = Array.isArray(object.material) ? object.material : [object.material];
+    meshMaterials.forEach((material) => materials.add(material));
+  });
+
+  geometries.forEach((geometry) => geometry.dispose());
+  materials.forEach((material) => {
+    Object.values(material).forEach((value) => {
+      if (value instanceof THREE.Texture) value.dispose();
+    });
+    material.dispose();
+  });
+}
+
 export function Nail3DViewer({
   productId,
   productName,
@@ -128,6 +148,7 @@ export function Nail3DViewer({
     } catch {
       setModelState({ modelKey: model3d, mode: "unavailable" });
       canvas.dataset.webgl = "unavailable";
+      if (canvas.parentElement) canvas.parentElement.dataset.webgl = "unavailable";
       canvas.style.display = "none";
       return;
     }
@@ -164,13 +185,7 @@ export function Nail3DViewer({
         model3d,
         (gltf) => {
           if (disposed) {
-            gltf.scene.traverse((object) => {
-              if (object instanceof THREE.Mesh) {
-                object.geometry.dispose();
-                const materials = Array.isArray(object.material) ? object.material : [object.material];
-                materials.forEach((material) => material.dispose());
-              }
-            });
+            disposeObject3D(gltf.scene);
             return;
           }
           const bounds = new THREE.Box3().setFromObject(gltf.scene);
@@ -193,7 +208,7 @@ export function Nail3DViewer({
         undefined,
         () => {
           // Keep the procedural preview visible if an optional model is unavailable.
-          setModelState({ modelKey: model3d, mode: "error" });
+          if (!disposed) setModelState({ modelKey: model3d, mode: "error" });
         }
       );
     }
@@ -413,14 +428,7 @@ export function Nail3DViewer({
       canvas.removeEventListener("pointerup", onPointerUp);
       canvas.removeEventListener("pointercancel", onPointerUp);
       canvas.removeEventListener("wheel", onWheel);
-      scene.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.geometry.dispose();
-          const material = object.material;
-          if (Array.isArray(material)) material.forEach((item) => item.dispose());
-          else material.dispose();
-        }
-      });
+      disposeObject3D(scene);
       renderer.dispose();
       renderRef.current = null;
       groupRef.current = null;
@@ -467,7 +475,9 @@ export function Nail3DViewer({
       <span className={styles.viewerDisclaimer}>
         {previewMode === "loaded"
           ? "Product-specific 3D model · Handmade finish may vary"
-          : "Illustrative 3D sample · Actual nail art may vary"}
+          : previewMode === "unavailable"
+            ? "Product photo shown · 3D rendering unavailable"
+            : "Illustrative 3D sample · Actual nail art may vary"}
       </span>
     </div>
   );
