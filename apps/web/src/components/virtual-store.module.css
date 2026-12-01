@@ -181,3 +181,24 @@
 .shareDesignPanel p{margin:0;color:#8c7771;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
 .shareDesignPanel button{justify-self:start}
 .exportMessage{position:absolute;z-index:4;right:10px;bottom:42px;left:10px;padding:6px 8px;background:rgba(255,250,247,.94);color:#70515d;text-align:center;font-size:9px}
+
+
+.designGallery{margin:38px 0 10px;padding:24px;border:1px solid #eaded8;background:#fffdfa}
+.galleryHeading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
+.galleryHeading h2{margin:0;color:#553642;font-family:Georgia,serif;font-size:clamp(25px,4vw,34px);font-weight:400}
+.galleryHeading>span{color:#9a7b75;font-size:10px;white-space:nowrap}
+.galleryEmpty{margin:0;padding:22px;border:1px dashed #dfcec6;color:#927e78;font-size:12px;line-height:1.7;text-align:center}
+.galleryGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.galleryCard{min-width:0;overflow:hidden;border:1px solid #eadbd4;background:#fff;box-shadow:0 5px 18px rgba(79,48,54,.04)}
+.galleryImage{position:relative;aspect-ratio:1.45/1;background:#f0e2dc}
+.galleryImage img{object-fit:cover}
+.galleryCardBody{display:grid;gap:6px;padding:12px}
+.galleryCardBody strong{overflow-wrap:anywhere;color:#603b4b;font-family:Georgia,serif;font-size:15px;font-weight:400}
+.galleryCardBody>span,.galleryCardBody small{color:#9a8179;font-size:9px}
+.galleryCardBody p{margin:2px 0;color:#806f6a;font-size:10px;line-height:1.5}
+.galleryActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.galleryActions button{border:1px solid #dfd1ca;background:#fffaf7;padding:7px 8px;color:#70515d;font:inherit;font-size:9px;cursor:pointer}
+.galleryActions button:first-child{border-color:#603b4b;background:#603b4b;color:#fff}
+.galleryActions button:focus-visible{outline:2px solid #8b5b70;outline-offset:2px}
+@media(max-width:760px){.galleryGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.designGallery{padding:16px}}
+@media(max-width:420px){.galleryGrid{grid-template-columns:1fr}.galleryHeading{align-items:flex-start;flex-direction:column}}
