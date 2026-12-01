@@ -116,7 +116,7 @@ export function VirtualStore() {
   const [customization, setCustomization] = useState<NailCustomization>(DEFAULT_NAIL_CUSTOMIZATION);
   const [customizationEnabled, setCustomizationEnabled] = useState(false);
   const [selectedNailPosition, setSelectedNailPosition] = useState<NailPosition>("little");
-  const [savedDesign, setSavedDesign] = useState<SavedNailDesignPreview | null>(null);
+  const [savedDesigns, setSavedDesigns] = useState<SavedNailDesign[]>([]);
   const selectedNailEdit = customization.nailEdits?.[selectedNailPosition];
   const selectedNailColor = selectedNailEdit?.color ?? customization.color;
   const selectedNailDecoration = selectedNailEdit?.decoration ?? customization.decoration;
@@ -125,7 +125,19 @@ export function VirtualStore() {
       const raw = window.localStorage.getItem(SAVED_DESIGN_KEY);
       if (!raw) return;
       const parsed: unknown = JSON.parse(raw);
-      if (isSavedNailDesignPreview(parsed)) setSavedDesign(parsed);
+      if (isSavedNailDesignCollection(parsed)) {
+        setSavedDesigns(parsed);
+      } else if (isSavedNailDesignPreview(parsed)) {
+        // Migrate the earlier single-preview format into the gallery.
+        const migrated: SavedNailDesign = {
+          ...parsed,
+          id: "legacy-" + parsed.productId,
+          name: "My " + parsed.productId + " design",
+          createdAt: new Date().toISOString(),
+        };
+        setSavedDesigns([migrated]);
+        window.localStorage.setItem(SAVED_DESIGN_KEY, JSON.stringify([migrated]));
+      }
     } catch {
       // A saved preview is optional; malformed storage must not block the showroom.
     }
@@ -138,7 +150,7 @@ export function VirtualStore() {
     visibleProducts.find((product) => product.id === selectedId) ??
     visibleProducts[0] ??
     products[0];
-  const savedDesignMatchesProduct = savedDesign?.productId === selectedProduct.id;
+
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -194,18 +206,61 @@ export function VirtualStore() {
     });
   }
 
+  function persistSavedDesigns(nextDesigns: SavedNailDesign[]) {
+    window.localStorage.setItem(SAVED_DESIGN_KEY, JSON.stringify(nextDesigns));
+    setSavedDesigns(nextDesigns);
+  }
+
   function saveDesignPreview() {
-    const snapshot: SavedNailDesignPreview = {
+    const reference = createNailDesignReferenceId(selectedProduct.id, customization);
+    const snapshot: SavedNailDesign = {
+      id: reference + "-" + Date.now().toString(36),
+      name: selectedProduct.name + " design",
       productId: selectedProduct.id,
       customization,
+      createdAt: new Date().toISOString(),
     };
     try {
-      window.localStorage.setItem(SAVED_DESIGN_KEY, JSON.stringify(snapshot));
-      setSavedDesign(snapshot);
+      persistSavedDesigns([snapshot, ...savedDesigns].slice(0, 20));
       setCustomizationEnabled(true);
-      setFeedback("Your design preview has been saved on this device.");
+      setFeedback("Design saved to your gallery on this device.");
     } catch {
-      setFeedback("This device could not save the preview. You can still add the design to your bag.");
+      setFeedback("This device could not save the design. You can still share its details.");
+    }
+  }
+
+  function loadSavedDesignPreview(design: SavedNailDesign) {
+    const product = products.find((item) => item.id === design.productId);
+    if (!product) {
+      setFeedback("This saved design refers to a product that is no longer available.");
+      return;
+    }
+    setFilter("all");
+    setSelectedId(product.id);
+    setCustomization(design.customization);
+    setCustomizationEnabled(true);
+    setSelectedNailPosition("little");
+    setFeedback("Loaded " + design.name + " into the design studio.");
+  }
+
+  function renameSavedDesign(design: SavedNailDesign) {
+    const nextName = window.prompt("Name this design", design.name)?.trim();
+    if (!nextName) return;
+    try {
+      persistSavedDesigns(savedDesigns.map((item) => item.id === design.id ? { ...item, name: nextName.slice(0, 48) } : item));
+      setFeedback("Design name updated.");
+    } catch {
+      setFeedback("Could not update this design name on this device.");
+    }
+  }
+
+  function deleteSavedDesign(design: SavedNailDesign) {
+    if (!window.confirm("Delete \"" + design.name + "\" from your saved gallery?")) return;
+    try {
+      persistSavedDesigns(savedDesigns.filter((item) => item.id !== design.id));
+      setFeedback("Design removed from your gallery.");
+    } catch {
+      setFeedback("Could not update the saved gallery on this device.");
     }
   }
 
@@ -230,14 +285,7 @@ export function VirtualStore() {
     }
   }
 
-  function loadSavedDesignPreview() {
-    if (!savedDesign || savedDesign.productId !== selectedProduct.id) return;
-    setCustomization(savedDesign.customization);
-    setCustomizationEnabled(true);
-    setFeedback("Your saved design preview has been restored.");
-  }
-
-  function handleAddToBag() {
+function handleAddToBag() {
     if (!size) {
       setFeedback("Choose a nail size before adding this design to your bag.");
       return;
@@ -543,15 +591,8 @@ export function VirtualStore() {
               </div>
               <div className={styles.savedDesignActions}>
                 <button className={styles.customizerSave} type="button" onClick={saveDesignPreview}>
-                  Save design preview
+                  Save to design gallery
                 </button>
-                {savedDesignMatchesProduct && savedDesign && (
-                  <div className={styles.savedDesignPreview} role="status">
-                    <strong>Saved design preview</strong>
-                    <p>{describeNailCustomization(savedDesign.customization)}</p>
-                    <button type="button" onClick={loadSavedDesignPreview}>Load saved preview</button>
-                  </div>
-                )}
               </div>
               <button
                 className={styles.customizerReset}
@@ -606,7 +647,45 @@ export function VirtualStore() {
           </div>
         </div>
       </section>
-      <p className={styles.footerNote}>BEAUTY, THOUGHTFULLY CREATED. <span>© {new Date().getFullYear()} BEAUTIFY BY MANSI</span></p>
+
+        <section className={styles.designGallery} aria-labelledby="saved-design-gallery-title">
+          <div className={styles.galleryHeading}>
+            <div>
+              <p className={styles.eyebrow}>YOUR PERSONAL COLLECTION</p>
+              <h2 id="saved-design-gallery-title">Saved design gallery</h2>
+            </div>
+            <span>{savedDesigns.length} / 20 saved</span>
+          </div>
+          {savedDesigns.length === 0 ? (
+            <p className={styles.galleryEmpty}>Your gallery is empty. Save a custom nail design to keep it here on this device.</p>
+          ) : (
+            <div className={styles.galleryGrid}>
+              {savedDesigns.map((design) => {
+                const product = products.find((item) => item.id === design.productId);
+                if (!product) return null;
+                return (
+                  <article className={styles.galleryCard} key={design.id}>
+                    <div className={styles.galleryImage}>
+                      <Image src={product.image} alt="" fill sizes="(max-width: 600px) 45vw, 220px" />
+                    </div>
+                    <div className={styles.galleryCardBody}>
+                      <strong>{design.name}</strong>
+                      <span>{product.name}</span>
+                      <p>{describeNailCustomization(design.customization)}</p>
+                      <small>{new Date(design.createdAt).toLocaleDateString()}</small>
+                      <div className={styles.galleryActions}>
+                        <button type="button" onClick={() => loadSavedDesignPreview(design)}>Open in studio</button>
+                        <button type="button" onClick={() => renameSavedDesign(design)}>Rename</button>
+                        <button type="button" onClick={() => deleteSavedDesign(design)}>Delete</button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+            <p className={styles.footerNote}>BEAUTY, THOUGHTFULLY CREATED. <span>© {new Date().getFullYear()} BEAUTIFY BY MANSI</span></p>
     </main>
   );
 }
