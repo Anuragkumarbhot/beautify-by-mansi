@@ -139,6 +139,7 @@ export function Nail3DViewer({
   const groupRef = useRef<THREE.Group | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const renderRef = useRef<(() => void) | null>(null);
+  const [exportMessage, setExportMessage] = useState("");
   const [modelState, setModelState] = useState<{
     modelKey: string | undefined;
     mode: PreviewMode;
@@ -531,6 +532,29 @@ export function Nail3DViewer({
     renderRef.current?.();
   }
 
+  function exportPreview() {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    try {
+      renderRef.current?.();
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          setExportMessage("Preview export is unavailable in this browser.");
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = "beautify-by-mansi-" + productId + "-preview.png";
+        anchor.click();
+        URL.revokeObjectURL(url);
+        setExportMessage("3D preview image exported.");
+      }, "image/png");
+    } catch {
+      setExportMessage("Preview could not be exported. Try again after the 3D view loads.");
+    }
+  }
+
   return (
     <div className={styles.nailViewer}>
       <Image
@@ -553,9 +577,11 @@ export function Nail3DViewer({
           <button type="button" onClick={() => zoomBy(-0.35)} aria-label="Zoom in">+</button>
           <button type="button" onClick={() => zoomBy(0.35)} aria-label="Zoom out">−</button>
           <button type="button" onClick={resetView}>Reset</button>
+          <button type="button" onClick={exportPreview}>Export PNG</button>
         </div>
       </div>
       <p className={styles.viewerHint}>Drag to rotate · Use + / − to zoom</p>
+      {exportMessage && <span className={styles.exportMessage} role="status">{exportMessage}</span>}
       <span className={styles.viewerDisclaimer}>
         {customization
           ? "Custom design concept · Not a confirmed catalogue option"
