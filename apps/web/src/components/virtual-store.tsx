@@ -13,6 +13,8 @@ import {
 } from "@/features/catalogue/products";
 import {
   DEFAULT_NAIL_CUSTOMIZATION,
+  createNailDesignReferenceId,
+  describeShareableNailDesign,
   describeNailCustomization,
   isSavedNailDesignPreview,
   NAIL_CUSTOM_COLORS,
