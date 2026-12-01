@@ -7,9 +7,12 @@ create table if not exists public.customer_nail_design_collections (
   updated_at timestamptz not null default now(),
   constraint customer_nail_design_collections_array_check
     check (
-      jsonb_typeof(designs) = 'array'
-      and jsonb_array_length(designs) <= 20
-      and octet_length(designs::text) <= 131072
+      case
+        when jsonb_typeof(designs) = 'array' then
+          jsonb_array_length(designs) <= 20
+          and octet_length(designs::text) <= 131072
+        else false
+      end
     )
 );
 

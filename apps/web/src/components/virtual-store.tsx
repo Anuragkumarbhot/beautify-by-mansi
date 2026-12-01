@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type FormEvent } from "react";
 import { useCart } from "@/features/cart/cart-context";
 import {
   formatPrice,
@@ -161,6 +161,7 @@ export function VirtualStore() {
       .then((payload) => {
         if (active && payload?.user && typeof payload.user.id === "string") {
           setCustomerUser({ id: payload.user.id, email: payload.user.email });
+          void syncCustomerGallery(true);
         }
       })
       .catch(() => {
@@ -341,7 +342,7 @@ export function VirtualStore() {
     }
   }
 
-  async function handleCustomerAccount(event: React.FormEvent<HTMLFormElement>) {
+  async function handleCustomerAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAccountBusy(true);
     setCloudStatus("");
@@ -810,7 +811,7 @@ function handleAddToBag() {
                 </label>
                 <label>
                   Password
-                  <input type="password" autoComplete={accountMode === "sign_up" ? "new-password" : "current-password"} required minLength={8} maxLength={72} value={customerPassword} onChange={(event) => setCustomerPassword(event.target.value)} />
+                  <input type="password" autoComplete={accountMode === "sign_up" ? "new-password" : "current-password"} required minLength={6} maxLength={72} value={customerPassword} onChange={(event) => setCustomerPassword(event.target.value)} />
                 </label>
                 <div className={styles.cloudAccountActions}>
                   <button type="submit" disabled={accountBusy}>{accountBusy ? "Please wait…" : accountMode === "sign_up" ? "Create account" : "Sign in"}</button>

@@ -43,7 +43,7 @@ export async function PUT(request: Request) {
   if (!session) return NextResponse.json({ error: "CUSTOMER_AUTH_REQUIRED" }, { status: 401 });
 
   const raw = await request.text();
-  if (raw.length > 131072) {
+  if (new TextEncoder().encode(raw).byteLength > 131072) {
     return NextResponse.json({ error: "REQUEST_TOO_LARGE" }, { status: 413 });
   }
   let payload: unknown;

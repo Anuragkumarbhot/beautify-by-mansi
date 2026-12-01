@@ -13,7 +13,7 @@ import { cookies } from "next/headers";
 const actionSchema = z.object({
   action: z.enum(["sign_in", "sign_up", "sign_out"]),
   email: z.string().trim().email().max(254).optional(),
-  password: z.string().min(8).max(72).optional(),
+  password: z.string().min(6).max(72).optional(),
 }).strict();
 
 export async function GET() {
@@ -84,7 +84,10 @@ export async function POST(request: Request) {
     }, { headers: { "Cache-Control": "no-store" } });
     applyCustomerSessionCookies(response, auth);
     return response;
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "SUPABASE_NOT_CONFIGURED") {
+      return NextResponse.json({ error: "SUPABASE_NOT_CONFIGURED" }, { status: 503 });
+    }
     return NextResponse.json({
       error: parsed.data.action === "sign_in" ? "INVALID_EMAIL_OR_PASSWORD" : "ACCOUNT_CREATION_FAILED",
     }, { status: parsed.data.action === "sign_in" ? 401 : 400 });
