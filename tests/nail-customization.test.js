@@ -218,3 +218,19 @@ test("creates a shareable design summary with a reference and concept disclaimer
   assert.match(summary, /Almond · Blush rose · Gloss · No extra art/);
   assert.match(summary, /Visual concept only/);
 });
+
+
+test("validates gallery records and rejects malformed collection entries", () => {
+  const saved = {
+    id: "BBM-1234567-abc",
+    name: "Bridal set",
+    productId: "rose-french",
+    customization: { shape: "almond", color: "#d9a7a0", finish: "gloss", decoration: "none" },
+    createdAt: "2026-12-01T12:00:00.000Z",
+  };
+  assert.equal(customizationModule.isSavedNailDesign(saved), true);
+  assert.equal(customizationModule.isSavedNailDesignCollection([saved]), true);
+  assert.equal(customizationModule.isSavedNailDesignCollection([]), true);
+  assert.equal(customizationModule.isSavedNailDesignCollection([saved, { ...saved, name: "" }]), false);
+  assert.equal(customizationModule.isSavedNailDesignCollection(Array(21).fill(saved)), false);
+});
