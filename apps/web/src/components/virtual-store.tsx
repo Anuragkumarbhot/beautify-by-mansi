@@ -17,6 +17,8 @@ import {
   describeShareableNailDesign,
   describeNailCustomization,
   isSavedNailDesignPreview,
+  isSavedNailDesignCollection,
+  mergeSavedNailDesignCollections,
   NAIL_CUSTOM_COLORS,
   NAIL_DECORATIONS,
   NAIL_FINISHES,
@@ -26,6 +28,7 @@ import {
   type NailEdit,
   type NailPosition,
   type SavedNailDesignPreview,
+  type SavedNailDesign,
 } from "@/features/catalogue/nail-customization";
 import styles from "./virtual-store.module.css";
 
@@ -119,6 +122,12 @@ export function VirtualStore() {
   const [customizationEnabled, setCustomizationEnabled] = useState(false);
   const [selectedNailPosition, setSelectedNailPosition] = useState<NailPosition>("little");
   const [savedDesigns, setSavedDesigns] = useState<SavedNailDesign[]>([]);
+  const [customerUser, setCustomerUser] = useState<{ id: string; email?: string } | null>(null);
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerPassword, setCustomerPassword] = useState("");
+  const [accountMode, setAccountMode] = useState<"sign_in" | "sign_up">("sign_in");
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState("");
   const selectedNailEdit = customization.nailEdits?.[selectedNailPosition];
   const selectedNailColor = selectedNailEdit?.color ?? customization.color;
   const selectedNailDecoration = selectedNailEdit?.decoration ?? customization.decoration;
@@ -143,6 +152,21 @@ export function VirtualStore() {
     } catch {
       // A saved preview is optional; malformed storage must not block the showroom.
     }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/customer-account", { cache: "no-store" })
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((payload) => {
+        if (active && payload?.user && typeof payload.user.id === "string") {
+          setCustomerUser({ id: payload.user.id, email: payload.user.email });
+        }
+      })
+      .catch(() => {
+        // The virtual store remains usable when cloud account services are not configured.
+      });
+    return () => { active = false; };
   }, []);
 
   const visibleProducts = products.filter(
@@ -211,6 +235,17 @@ export function VirtualStore() {
   function persistSavedDesigns(nextDesigns: SavedNailDesign[]) {
     window.localStorage.setItem(SAVED_DESIGN_KEY, JSON.stringify(nextDesigns));
     setSavedDesigns(nextDesigns);
+    if (customerUser) {
+      void fetch("/api/customer-designs", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ designs: nextDesigns }),
+      }).then((response) => {
+        setCloudStatus(response.ok
+          ? "Your saved gallery is synced to your account."
+          : "Saved on this device. Cloud sync needs another try.");
+      }).catch(() => setCloudStatus("Saved on this device. Cloud sync needs another try."));
+    }
   }
 
   function saveDesignPreview() {
@@ -263,6 +298,100 @@ export function VirtualStore() {
       setFeedback("Design removed from your gallery.");
     } catch {
       setFeedback("Could not update the saved gallery on this device.");
+    }
+  }
+
+
+  async function syncCustomerGallery(force = false) {
+    if (!customerUser && !force) return;
+    setAccountBusy(true);
+    setCloudStatus("Merging this device's gallery with your account…");
+    try {
+      const response = await fetch("/api/customer-designs", { cache: "no-store" });
+      if (!response.ok) throw new Error("CLOUD_GALLERY_READ_FAILED");
+      const payload: unknown = await response.json();
+      const cloudDesigns = payload && typeof payload === "object" &&
+        isSavedNailDesignCollection((payload as { designs?: unknown }).designs)
+        ? (payload as { designs: SavedNailDesign[] }).designs
+        : [];
+      const localRaw = window.localStorage.getItem(SAVED_DESIGN_KEY);
+      let localDesigns: SavedNailDesign[] = [];
+      if (localRaw) {
+        try {
+          const parsed: unknown = JSON.parse(localRaw);
+          if (isSavedNailDesignCollection(parsed)) localDesigns = parsed;
+        } catch {
+          localDesigns = [];
+        }
+      }
+      const merged = mergeSavedNailDesignCollections(localDesigns, cloudDesigns);
+      const saveResponse = await fetch("/api/customer-designs", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ designs: merged }),
+      });
+      if (!saveResponse.ok) throw new Error("CLOUD_GALLERY_WRITE_FAILED");
+      window.localStorage.setItem(SAVED_DESIGN_KEY, JSON.stringify(merged));
+      setSavedDesigns(merged);
+      setCloudStatus("Synced " + merged.length + " design" + (merged.length === 1 ? "" : "s") + " across this device and your account.");
+    } catch {
+      setCloudStatus("Cloud sync is unavailable. Your device gallery is unchanged.");
+    } finally {
+      setAccountBusy(false);
+    }
+  }
+
+  async function handleCustomerAccount(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAccountBusy(true);
+    setCloudStatus("");
+    try {
+      const response = await fetch("/api/customer-account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: accountMode,
+          email: customerEmail.trim(),
+          password: customerPassword,
+        }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "ACCOUNT_REQUEST_FAILED");
+      if (payload.confirmationRequired) {
+        setCloudStatus("Check your email to confirm the account, then sign in here.");
+        setAccountMode("sign_in");
+        setCustomerPassword("");
+        return;
+      }
+      if (!payload.user || typeof payload.user.id !== "string") {
+        throw new Error("ACCOUNT_SESSION_MISSING");
+      }
+      setCustomerUser({ id: payload.user.id, email: payload.user.email });
+      setCustomerPassword("");
+      await syncCustomerGallery(true);
+    } catch (error) {
+      setCloudStatus(error instanceof Error && error.message === "SUPABASE_NOT_CONFIGURED"
+        ? "Cloud accounts are not configured for this deployment."
+        : "Could not complete that account request. Check your details and try again.");
+    } finally {
+      setAccountBusy(false);
+    }
+  }
+
+  async function handleCustomerSignOut() {
+    setAccountBusy(true);
+    try {
+      await fetch("/api/customer-account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sign_out" }),
+      });
+      setCustomerUser(null);
+      setCloudStatus("Signed out. Your device gallery remains available here.");
+    } catch {
+      setCloudStatus("Sign-out could not be confirmed. Please try again.");
+    } finally {
+      setAccountBusy(false);
     }
   }
 
@@ -657,6 +786,41 @@ function handleAddToBag() {
               <h2 id="saved-design-gallery-title">Saved design gallery</h2>
             </div>
             <span>{savedDesigns.length} / 20 saved</span>
+          </div>
+          <div className={styles.cloudAccountPanel}>
+            {customerUser ? (
+              <div className={styles.cloudAccountSignedIn}>
+                <p>Signed in{customerUser.email ? " as " + customerUser.email : ""}. Your device gallery is kept separately until you sync it.</p>
+                <div className={styles.cloudAccountActions}>
+                  <button type="button" disabled={accountBusy} onClick={() => void syncCustomerGallery()}>
+                    {accountBusy ? "Syncing…" : "Sync local + cloud gallery"}
+                  </button>
+                  <button type="button" disabled={accountBusy} onClick={() => void handleCustomerSignOut()}>Sign out</button>
+                </div>
+              </div>
+            ) : (
+              <form className={styles.cloudAccountForm} onSubmit={handleCustomerAccount}>
+                <div>
+                  <strong>Keep your designs across devices</strong>
+                  <p>Create an account or sign in to sync your saved gallery securely.</p>
+                </div>
+                <label>
+                  Email
+                  <input type="email" autoComplete="email" required maxLength={254} value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} />
+                </label>
+                <label>
+                  Password
+                  <input type="password" autoComplete={accountMode === "sign_up" ? "new-password" : "current-password"} required minLength={8} maxLength={72} value={customerPassword} onChange={(event) => setCustomerPassword(event.target.value)} />
+                </label>
+                <div className={styles.cloudAccountActions}>
+                  <button type="submit" disabled={accountBusy}>{accountBusy ? "Please wait…" : accountMode === "sign_up" ? "Create account" : "Sign in"}</button>
+                  <button type="button" disabled={accountBusy} onClick={() => setAccountMode((mode) => mode === "sign_in" ? "sign_up" : "sign_in")}>
+                    {accountMode === "sign_up" ? "I already have an account" : "Create an account"}
+                  </button>
+                </div>
+              </form>
+            )}
+            {cloudStatus && <p className={styles.cloudAccountStatus} role="status">{cloudStatus}</p>}
           </div>
           {savedDesigns.length === 0 ? (
             <p className={styles.galleryEmpty}>Your gallery is empty. Save a custom nail design to keep it here on this device.</p>

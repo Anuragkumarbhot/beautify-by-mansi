@@ -202,3 +202,18 @@
 .galleryActions button:focus-visible{outline:2px solid #8b5b70;outline-offset:2px}
 @media(max-width:760px){.galleryGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.designGallery{padding:16px}}
 @media(max-width:420px){.galleryGrid{grid-template-columns:1fr}.galleryHeading{align-items:flex-start;flex-direction:column}}
+
+
+.cloudAccountPanel{display:grid;gap:10px;margin:0 0 18px;padding:16px;border:1px solid #eadbd4;background:#fff9f5;color:#70515d}
+.cloudAccountForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cloudAccountForm>div:first-child{grid-column:1/-1}
+.cloudAccountForm strong,.cloudAccountSignedIn p{font-family:Georgia,serif;font-size:16px;font-weight:400;color:#603b4b}
+.cloudAccountForm p{margin:5px 0 0;color:#927b74;font-size:10px;line-height:1.6}
+.cloudAccountForm label{display:grid;gap:5px;color:#806d68;font-size:10px}
+.cloudAccountForm input{min-width:0;border:1px solid #e0d0c8;background:#fff;padding:10px;color:#523844;font:inherit;font-size:12px}
+.cloudAccountActions{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+.cloudAccountActions button{border:1px solid #d9c6bd;background:#fff;padding:9px 12px;color:#70515d;font:inherit;font-size:10px;cursor:pointer}
+.cloudAccountActions button:first-child{border-color:#603b4b;background:#603b4b;color:#fff}
+.cloudAccountActions button:disabled{opacity:.55;cursor:wait}
+.cloudAccountStatus{margin:0;color:#8a6a62;font-size:10px;line-height:1.6}
+@media(max-width:500px){.cloudAccountForm{grid-template-columns:1fr}}

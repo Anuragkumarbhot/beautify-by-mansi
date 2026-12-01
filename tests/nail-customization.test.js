@@ -234,3 +234,48 @@ test("validates gallery records and rejects malformed collection entries", () =>
   assert.equal(customizationModule.isSavedNailDesignCollection([saved, { ...saved, name: "" }]), false);
   assert.equal(customizationModule.isSavedNailDesignCollection(Array(21).fill(saved)), false);
 });
+
+
+test("merges local and cloud galleries by stable reference and keeps the newest twenty", () => {
+  const make = (id, name, createdAt, productId = "rose-french") => ({
+    id, name, productId, createdAt,
+    customization: { shape: "almond", color: "#d9a7a0", finish: "gloss", decoration: "none" },
+  });
+  const older = make("old", "Old name", "2026-11-01T00:00:00.000Z");
+  const newer = make("new", "New name", "2026-12-01T00:00:00.000Z");
+  const other = make("other", "Other design", "2026-11-20T00:00:00.000Z", "velvet-wine");
+  const merged = customizationModule.mergeSavedNailDesignCollections(
+    [older, other],
+    [newer]
+  );
+  assert.equal(merged.length, 2);
+  assert.equal(merged.find((item) => item.productId === "rose-french").name, "New name");
+
+  const many = Array.from({ length: 21 }, (_, index) =>
+    make("design-" + index, "Design " + index, new Date(2026, 10, index + 1).toISOString(), "product-" + index)
+  );
+  assert.equal(customizationModule.mergeSavedNailDesignCollections(many, []).length, 20);
+});
+
+test("customer design cloud migration enforces owner-only RLS and bounded collections", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/013_customer_nail_design_collections.sql", import.meta.url),
+    "utf8"
+  );
+  assert.match(migration, /enable row level security/i);
+  assert.match(migration, /auth\.uid\(\)\) = user_id/i);
+  assert.match(migration, /to authenticated/i);
+  assert.match(migration, /jsonb_array_length\(designs\) <= 20/i);
+  assert.match(migration, /revoke all .* from public, anon/i);
+});
+
+test("customer design API uses a verified session and derives ownership server-side", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/customer-designs/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /getCustomerSession\(\)/);
+  assert.match(route, /user_id: session\.user\.id/);
+  assert.match(route, /supabaseRestAsUser/);
+  assert.doesNotMatch(route, /SUPABASE_SERVICE_ROLE_KEY/);
+});

@@ -1,0 +1,92 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  applyCustomerSessionCookies,
+  clearCustomerSessionCookies,
+  customerAuthRequest,
+  getCustomerSession,
+  type CustomerAuthSession,
+} from "@/lib/customer-session";
+import { supabaseAuthUser } from "@/lib/supabase-rest";
+import { cookies } from "next/headers";
+
+const actionSchema = z.object({
+  action: z.enum(["sign_in", "sign_up", "sign_out"]),
+  email: z.string().trim().email().max(254).optional(),
+  password: z.string().min(8).max(72).optional(),
+}).strict();
+
+export async function GET() {
+  try {
+    const session = await getCustomerSession();
+    const response = NextResponse.json({
+      user: session ? { id: session.user.id, email: session.user.email } : null,
+    }, { headers: { "Cache-Control": "no-store" } });
+    if (session?.refreshedSession) applyCustomerSessionCookies(response, session.refreshedSession);
+    return response;
+  } catch {
+    return NextResponse.json({ error: "SUPABASE_NOT_CONFIGURED" }, { status: 503 });
+  }
+}
+
+export async function POST(request: Request) {
+  const raw = await request.text();
+  if (raw.length > 8192) {
+    return NextResponse.json({ error: "REQUEST_TOO_LARGE" }, { status: 413 });
+  }
+  let body: unknown;
+  try { body = JSON.parse(raw); } catch {
+    return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
+  }
+  const parsed = actionSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "INVALID_ACCOUNT_REQUEST" }, { status: 400 });
+  }
+
+  if (parsed.data.action === "sign_out") {
+    const cookieStore = await cookies();
+    const accessToken = cookieStore.get("bbm_customer_access")?.value;
+    if (accessToken) {
+      try { await customerAuthRequest<unknown>("/auth/v1/logout", undefined, accessToken); } catch {
+        // Local cookies must still be cleared if the remote session has expired.
+      }
+    }
+    const response = NextResponse.json({ ok: true });
+    clearCustomerSessionCookies(response);
+    return response;
+  }
+
+  if (!parsed.data.email || !parsed.data.password) {
+    return NextResponse.json({ error: "EMAIL_AND_PASSWORD_REQUIRED" }, { status: 400 });
+  }
+
+  try {
+    const auth = parsed.data.action === "sign_in"
+      ? await customerAuthRequest<CustomerAuthSession>(
+          "/auth/v1/token?grant_type=password",
+          { email: parsed.data.email, password: parsed.data.password }
+        )
+      : await customerAuthRequest<CustomerAuthSession>(
+          "/auth/v1/signup",
+          { email: parsed.data.email, password: parsed.data.password }
+        );
+
+    if (!auth.access_token || !auth.refresh_token) {
+      return NextResponse.json({
+        confirmationRequired: true,
+        message: "Confirm the email address, then sign in.",
+      }, { status: 200 });
+    }
+
+    const user = await supabaseAuthUser(auth.access_token);
+    const response = NextResponse.json({
+      user: { id: user.id, email: user.email },
+    }, { headers: { "Cache-Control": "no-store" } });
+    applyCustomerSessionCookies(response, auth);
+    return response;
+  } catch {
+    return NextResponse.json({
+      error: parsed.data.action === "sign_in" ? "INVALID_EMAIL_OR_PASSWORD" : "ACCOUNT_CREATION_FAILED",
+    }, { status: parsed.data.action === "sign_in" ? 401 : 400 });
+  }
+}

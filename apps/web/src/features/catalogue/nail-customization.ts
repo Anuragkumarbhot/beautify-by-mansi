@@ -162,12 +162,34 @@ export function isSavedNailDesign(value: unknown): value is SavedNailDesign {
   if (!isSavedNailDesignPreview(value)) return false;
   const candidate = value as Record<string, unknown>;
   return (
-    typeof candidate.id === "string" && candidate.id.trim().length > 0 &&
-    typeof candidate.name === "string" && candidate.name.trim().length > 0 &&
-    typeof candidate.createdAt === "string" && !Number.isNaN(Date.parse(candidate.createdAt))
+    typeof candidate.id === "string" && candidate.id.trim().length > 0 && candidate.id.length <= 96 &&
+    typeof candidate.name === "string" && candidate.name.trim().length > 0 && candidate.name.length <= 48 &&
+    typeof candidate.createdAt === "string" && candidate.createdAt.length <= 40 && !Number.isNaN(Date.parse(candidate.createdAt))
   );
 }
 
 export function isSavedNailDesignCollection(value: unknown): value is SavedNailDesign[] {
   return Array.isArray(value) && value.length <= 20 && value.every(isSavedNailDesign);
+}
+
+
+/** Merge local and account galleries by stable design reference, newest copy first. */
+export function mergeSavedNailDesignCollections(
+  localDesigns: SavedNailDesign[],
+  cloudDesigns: SavedNailDesign[]
+): SavedNailDesign[] {
+  const byReference = new Map<string, SavedNailDesign>();
+  const add = (design: SavedNailDesign) => {
+    const reference = createNailDesignReferenceId(design.productId, design.customization);
+    const previous = byReference.get(reference);
+    if (!previous || Date.parse(design.createdAt) >= Date.parse(previous.createdAt)) {
+      byReference.set(reference, design);
+    }
+  };
+
+  cloudDesigns.forEach(add);
+  localDesigns.forEach(add);
+  return Array.from(byReference.values())
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, 20);
 }
