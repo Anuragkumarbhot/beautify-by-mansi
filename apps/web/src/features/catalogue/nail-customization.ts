@@ -148,5 +148,5 @@ export function describeShareableNailDesign(
     "Reference: " + createNailDesignReferenceId(productId, customization),
     "Concept: " + describeNailCustomization(customization),
     "Visual concept only — final product options, sizing and price require studio confirmation.",
-  ].join("\\n");
+  ].join("\n");
 }
