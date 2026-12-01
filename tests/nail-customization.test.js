@@ -198,3 +198,23 @@ test("creates a customer-readable customization summary", () => {
     "Almond · Blush rose · Gloss · No extra art"
   );
 });
+
+
+test("creates a stable design reference for identical product customizations", () => {
+  const design = { shape: "almond", color: "#d9a7a0", finish: "gloss", decoration: "none" };
+  const first = customizationModule.createNailDesignReferenceId("rose-french", design);
+  assert.match(first, /^BBM-[A-Z0-9]{7}$/);
+  assert.equal(customizationModule.createNailDesignReferenceId("rose-french", design), first);
+  assert.notEqual(customizationModule.createNailDesignReferenceId("velvet-wine", design), first);
+});
+
+test("creates a shareable design summary with a reference and concept disclaimer", () => {
+  const summary = customizationModule.describeShareableNailDesign("Rose French", "rose-french", {
+    shape: "almond", color: "#d9a7a0", finish: "gloss", decoration: "none",
+  });
+  assert.match(summary, /Beautify by Mansi/);
+  assert.match(summary, /Design: Rose French/);
+  assert.match(summary, /Reference: BBM-/);
+  assert.match(summary, /Almond · Blush rose · Gloss · No extra art/);
+  assert.match(summary, /Visual concept only/);
+});
