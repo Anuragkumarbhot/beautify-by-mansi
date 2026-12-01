@@ -150,3 +150,24 @@ export function describeShareableNailDesign(
     "Visual concept only — final product options, sizing and price require studio confirmation.",
   ].join("\n");
 }
+
+
+export type SavedNailDesign = SavedNailDesignPreview & {
+  id: string;
+  name: string;
+  createdAt: string;
+};
+
+export function isSavedNailDesign(value: unknown): value is SavedNailDesign {
+  if (!isSavedNailDesignPreview(value)) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.id === "string" && candidate.id.trim().length > 0 &&
+    typeof candidate.name === "string" && candidate.name.trim().length > 0 &&
+    typeof candidate.createdAt === "string" && !Number.isNaN(Date.parse(candidate.createdAt))
+  );
+}
+
+export function isSavedNailDesignCollection(value: unknown): value is SavedNailDesign[] {
+  return Array.isArray(value) && value.length <= 20 && value.every(isSavedNailDesign);
+}
