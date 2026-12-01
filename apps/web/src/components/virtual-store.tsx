@@ -209,6 +209,27 @@ export function VirtualStore() {
     }
   }
 
+  async function shareDesignDetails() {
+    const shareText = describeShareableNailDesign(
+      selectedProduct.name,
+      selectedProduct.id,
+      customization
+    );
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: "Beautify by Mansi · Nail design", text: shareText });
+        setFeedback("Design details shared.");
+        return;
+      }
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(shareText);
+      setFeedback("Design details copied. You can paste them into a message.");
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setFeedback("Sharing is unavailable in this browser. Try the preview export instead.");
+    }
+  }
+
   function loadSavedDesignPreview() {
     if (!savedDesign || savedDesign.productId !== selectedProduct.id) return;
     setCustomization(savedDesign.customization);
@@ -512,6 +533,14 @@ export function VirtualStore() {
                   </label>
                 </div>
               </section>
+              <div className={styles.shareDesignPanel}>
+                <strong>Share your design</strong>
+                <p>Reference: {createNailDesignReferenceId(selectedProduct.id, customization)}</p>
+                <p>{describeNailCustomization(customization)}</p>
+                <button className={styles.customizerSave} type="button" onClick={shareDesignDetails}>
+                  Share design details
+                </button>
+              </div>
               <div className={styles.savedDesignActions}>
                 <button className={styles.customizerSave} type="button" onClick={saveDesignPreview}>
                   Save design preview
