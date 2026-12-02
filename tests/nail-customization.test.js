@@ -360,5 +360,5 @@ test("customer dashboard includes export and distinct local/cloud privacy contro
   assert.match(component, /Export saved designs \(CSV\)/);
   assert.match(component, /Clear device gallery/);
   assert.match(component, /Delete cloud gallery/);
-  assert.match(component, /does not close your Supabase account/);
+  assert.match(component, /do not close your Supabase account/);
 });
