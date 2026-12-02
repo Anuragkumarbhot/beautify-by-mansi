@@ -395,7 +395,7 @@ test("customer activity page accurately discloses unavailable order records and 
   );
   assert.match(component, /does not create website order records/);
   assert.match(component, /Email and push notifications are not configured/);
-  assert.match(component, /Appointment history/);
+  assert.match(component, /APPOINTMENT HISTORY/i);
   assert.match(component, /status/);
 });
 
