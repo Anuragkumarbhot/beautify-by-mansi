@@ -12,7 +12,8 @@ export type PublicRateLimitScope =
   | "booking_availability"
   | "booking_create"
   | "booking_guest_read"
-  | "booking_guest_cancel";
+  | "booking_guest_cancel"
+  | "customer_order_create";
 
 /**
  * Uses the first forwarded client address. Before production, verify the hosting

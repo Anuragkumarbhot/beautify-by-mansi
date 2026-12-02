@@ -393,7 +393,7 @@ test("customer activity page accurately discloses unavailable order records and 
     new URL("../apps/web/src/components/customer-activity-dashboard.tsx", import.meta.url),
     "utf8"
   );
-  assert.match(component, /does not create website order records/);
+  assert.match(component, /Website order requests are saved to your account/);
   assert.match(component, /Email and push notifications are not configured/);
   assert.match(component, /APPOINTMENT HISTORY/i);
   assert.match(component, /status/);
@@ -488,4 +488,29 @@ test("customer and staff order dashboards expose saved orders and the status wor
   assert.match(staffPage, /Studio order queue/);
   assert.match(staffPage, /nextStatuses/);
   assert.match(staffPage, /orderStatus/);
+});
+
+
+test("order rate-limit scope is explicitly permitted by the shared limiter type and migration", async () => {
+  const security = await readFile(
+    new URL("../apps/web/src/lib/public-api-security.ts", import.meta.url),
+    "utf8"
+  );
+  const migration = await readFile(
+    new URL("../supabase/migrations/014_customer_order_management.sql", import.meta.url),
+    "utf8"
+  );
+  assert.match(security, /customer_order_create/);
+  assert.match(migration, /customer_order_create/);
+  assert.match(migration, /create or replace function public\\.consume_api_rate_limit/);
+});
+
+test("successful order submission retains a visible order reference after clearing the bag", async () => {
+  const page = await readFile(
+    new URL("../apps/web/src/app/cart/page.tsx", import.meta.url),
+    "utf8"
+  );
+  assert.match(page, /orderReference \\? \\(/);
+  assert.match(page, /ORDER REQUEST SAVED/);
+  assert.match(page, /\\/account\\/orders/);
 });

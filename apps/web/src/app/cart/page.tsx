@@ -8,13 +8,10 @@ import { useCart } from "@/features/cart/cart-context";
 import { formatPrice } from "@/features/catalogue/products";
 import { describeNailCustomization } from "@/features/catalogue/nail-customization";
 
-const WHATSAPP_NUMBER = "919877339755";
-
 export default function CartPage() {
   const { items, subtotal, updateQuantity, removeItem, clearCart } = useCart();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
   const [fulfilment, setFulfilment] = useState("pickup");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
@@ -89,7 +86,16 @@ export default function CartPage() {
           <p>Review your designs and submit an order request to the studio.</p>
         </div>
 
-        {!items.length ? (
+        {orderReference ? (
+          <section className="empty-cart">
+            <p className="eyebrow">ORDER REQUEST SAVED</p>
+            <h2>Your order is now in the studio queue.</h2>
+            <p>Reference: <strong>{orderReference}</strong></p>
+            <p>{feedback}</p>
+            <Link className="button button-primary" href="/account/orders">View order history</Link>
+            <Link className="button button-secondary" href="/shop">Continue shopping</Link>
+          </section>
+        ) : !items.length ? (
           <section className="empty-cart">
             <h2>Your bag is waiting for something beautiful.</h2>
             <p>Explore the nail wardrobe and choose a design to get started.</p>
@@ -131,8 +137,6 @@ export default function CartPage() {
                 <input id="customer-name" className="form-control" autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} />
                 <label className="field-label" htmlFor="customer-phone">WhatsApp number</label>
                 <input id="customer-phone" className="form-control" type="tel" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} autoComplete="tel-national" placeholder="10-digit mobile number" required value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} />
-                <label className="field-label" htmlFor="customer-email">Email (optional)</label>
-                <input id="customer-email" className="form-control" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
                 <label className="field-label" htmlFor="fulfilment">Fulfilment preference</label>
                 <select id="fulfilment" className="form-control" value={fulfilment} onChange={(event) => setFulfilment(event.target.value)}>
                   <option value="pickup">Studio pickup</option>
