@@ -502,7 +502,7 @@ test("order rate-limit scope is explicitly permitted by the shared limiter type 
   );
   assert.match(security, /customer_order_create/);
   assert.match(migration, /customer_order_create/);
-  assert.match(migration, /create or replace function public\\.consume_api_rate_limit/);
+  assert.ok(migration.includes("create or replace function public.consume_api_rate_limit"));
 });
 
 test("successful order submission retains a visible order reference after clearing the bag", async () => {
@@ -510,7 +510,7 @@ test("successful order submission retains a visible order reference after cleari
     new URL("../apps/web/src/app/cart/page.tsx", import.meta.url),
     "utf8"
   );
-  assert.match(page, /orderReference \\? \\(/);
+  assert.ok(page.includes("orderReference ? ("));
   assert.match(page, /ORDER REQUEST SAVED/);
-  assert.match(page, /\\/account\\/orders/);
+  assert.ok(page.includes("/account/orders"));
 });
