@@ -115,3 +115,27 @@ export function clearCustomerSessionCookies(response: NextResponse) {
     });
   }
 }
+
+
+/** Updates account credentials using a verified customer access token. */
+export async function customerAuthUpdateUser<T>(
+  accessToken: string,
+  body: Record<string, unknown>
+): Promise<T> {
+  const { url, key } = supabaseConfig();
+  const response = await fetch(url + "/auth/v1/user", {
+    method: "PUT",
+    headers: {
+      apikey: key,
+      Authorization: "Bearer " + accessToken,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok || !payload || typeof payload !== "object") {
+    throw new Error("SUPABASE_AUTH_UPDATE_FAILED");
+  }
+  return payload as T;
+}

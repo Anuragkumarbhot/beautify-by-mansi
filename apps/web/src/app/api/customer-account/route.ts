@@ -4,6 +4,7 @@ import {
   applyCustomerSessionCookies,
   clearCustomerSessionCookies,
   customerAuthRequest,
+  customerAuthUpdateUser,
   getCustomerSession,
   type CustomerAuthSession,
 } from "@/lib/customer-session";
@@ -11,9 +12,9 @@ import { supabaseAuthUser } from "@/lib/supabase-rest";
 import { cookies } from "next/headers";
 
 const actionSchema = z.object({
-  action: z.enum(["sign_in", "sign_up", "sign_out"]),
+  action: z.enum(["sign_in", "sign_up", "sign_out", "request_recovery", "update_password"]),
   email: z.string().trim().email().max(254).optional(),
-  password: z.string().min(6).max(72).optional(),
+  password: z.string().min(8).max(72).optional(),
 }).strict();
 
 export async function GET() {
@@ -41,6 +42,39 @@ export async function POST(request: Request) {
   const parsed = actionSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "INVALID_ACCOUNT_REQUEST" }, { status: 400 });
+  }
+
+  if (parsed.data.action === "request_recovery") {
+    if (!parsed.data.email) {
+      return NextResponse.json({ error: "EMAIL_REQUIRED" }, { status: 400 });
+    }
+    try {
+      await customerAuthRequest<unknown>("/auth/v1/recover", { email: parsed.data.email });
+      return NextResponse.json({
+        recoveryEmailSent: true,
+        message: "If an account exists for that email, a recovery link will be sent.",
+      }, { headers: { "Cache-Control": "no-store" } });
+    } catch {
+      return NextResponse.json({ error: "RECOVERY_REQUEST_FAILED" }, { status: 400 });
+    }
+  }
+
+  if (parsed.data.action === "update_password") {
+    if (!parsed.data.password) {
+      return NextResponse.json({ error: "PASSWORD_REQUIRED" }, { status: 400 });
+    }
+    const session = await getCustomerSession();
+    if (!session) {
+      return NextResponse.json({ error: "RECOVERY_SESSION_INVALID" }, { status: 401 });
+    }
+    try {
+      await customerAuthUpdateUser<unknown>(session.accessToken, { password: parsed.data.password });
+      const response = NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+      if (session.refreshedSession) applyCustomerSessionCookies(response, session.refreshedSession);
+      return response;
+    } catch {
+      return NextResponse.json({ error: "PASSWORD_UPDATE_FAILED" }, { status: 400 });
+    }
   }
 
   if (parsed.data.action === "sign_out") {

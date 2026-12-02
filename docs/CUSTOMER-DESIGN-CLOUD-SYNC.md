@@ -29,3 +29,30 @@ Local-only use remains available without an account. Creating, renaming or delet
 ## Deployment boundary
 
 The migration is committed but is **not applied automatically** by this change. The connected Supabase tool currently reports an inactive project whose reference does not match the repository's configured project URL, so no live database change was made. Confirm the intended active project before applying migration 013. Set the two public environment variables in the V2 deployment; never expose a service-role or secret key to the browser.
+
+
+## 4. Customer email confirmation and password recovery
+
+The V2 customer account flow uses a server-side verification callback so access and refresh tokens are written directly to HttpOnly cookies rather than exposed in the browser URL fragment.
+
+In Supabase **Authentication → URL Configuration**, set the Site URL to the production V2 web origin. Then update the **Confirm signup** email template to use this app callback:
+
+```html
+<a href="{{ .SiteURL }}/api/customer-account/verify?token_hash={{ .TokenHash }}&type=email">
+  Confirm your Beautify by Mansi account
+</a>
+```
+
+Update the **Reset password** email template:
+
+```html
+<a href="{{ .SiteURL }}/api/customer-account/verify?token_hash={{ .TokenHash }}&type=recovery">
+  Reset your Beautify by Mansi password
+</a>
+```
+
+The verification callback accepts only the `email`, `signup` and `recovery` OTP types and redirects to fixed same-origin app paths. Recovery links open `/account/recovery`; the page verifies the HttpOnly session before showing the new-password form. The reset link is single-use and time-limited according to Supabase Auth settings.
+
+The virtual-store account panel now includes **Forgot password?**. The API returns a generic recovery response to avoid revealing whether an email address has an account. The new password is updated only after the server verifies the customer's session through Supabase Auth.
+
+After editing the email templates, test a real sign-up confirmation and password recovery using two test accounts before enabling customer access publicly. The app code cannot change the email templates or the Auth Site URL by itself.

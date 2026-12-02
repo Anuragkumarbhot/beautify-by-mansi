@@ -125,7 +125,7 @@ export function VirtualStore() {
   const [customerUser, setCustomerUser] = useState<{ id: string; email?: string } | null>(null);
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerPassword, setCustomerPassword] = useState("");
-  const [accountMode, setAccountMode] = useState<"sign_in" | "sign_up">("sign_in");
+  const [accountMode, setAccountMode] = useState<"sign_in" | "sign_up" | "recover">("sign_in");
   const [accountBusy, setAccountBusy] = useState(false);
   const [cloudStatus, setCloudStatus] = useState("");
   const selectedNailEdit = customization.nailEdits?.[selectedNailPosition];
@@ -351,13 +351,19 @@ export function VirtualStore() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: accountMode,
+          action: accountMode === "recover" ? "request_recovery" : accountMode,
           email: customerEmail.trim(),
           password: customerPassword,
         }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "ACCOUNT_REQUEST_FAILED");
+      if (payload.recoveryEmailSent) {
+        setCloudStatus("If an account exists for that email, a password reset link will be sent.");
+        setAccountMode("sign_in");
+        setCustomerPassword("");
+        return;
+      }
       if (payload.confirmationRequired) {
         setCloudStatus("Check your email to confirm the account, then sign in here.");
         setAccountMode("sign_in");
@@ -809,15 +815,28 @@ function handleAddToBag() {
                   Email
                   <input type="email" autoComplete="email" required maxLength={254} value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} />
                 </label>
-                <label>
-                  Password
-                  <input type="password" autoComplete={accountMode === "sign_up" ? "new-password" : "current-password"} required minLength={6} maxLength={72} value={customerPassword} onChange={(event) => setCustomerPassword(event.target.value)} />
-                </label>
+                {accountMode !== "recover" && (
+                  <label>
+                    Password
+                    <input type="password" autoComplete={accountMode === "sign_up" ? "new-password" : "current-password"} required minLength={6} maxLength={72} value={customerPassword} onChange={(event) => setCustomerPassword(event.target.value)} />
+                  </label>
+                )}
                 <div className={styles.cloudAccountActions}>
-                  <button type="submit" disabled={accountBusy}>{accountBusy ? "Please wait…" : accountMode === "sign_up" ? "Create account" : "Sign in"}</button>
-                  <button type="button" disabled={accountBusy} onClick={() => setAccountMode((mode) => mode === "sign_in" ? "sign_up" : "sign_in")}>
-                    {accountMode === "sign_up" ? "I already have an account" : "Create an account"}
+                  <button type="submit" disabled={accountBusy}>
+                    {accountBusy ? "Please wait…" : accountMode === "sign_up" ? "Create account" : accountMode === "recover" ? "Send reset link" : "Sign in"}
                   </button>
+                  {accountMode === "sign_in" && (
+                    <button type="button" disabled={accountBusy} onClick={() => setAccountMode("sign_up")}>Create an account</button>
+                  )}
+                  {accountMode === "sign_up" && (
+                    <button type="button" disabled={accountBusy} onClick={() => setAccountMode("sign_in")}>I already have an account</button>
+                  )}
+                  {accountMode === "sign_in" && (
+                    <button type="button" disabled={accountBusy} onClick={() => setAccountMode("recover")}>Forgot password?</button>
+                  )}
+                  {accountMode === "recover" && (
+                    <button type="button" disabled={accountBusy} onClick={() => setAccountMode("sign_in")}>Back to sign in</button>
+                  )}
                 </div>
               </form>
             )}

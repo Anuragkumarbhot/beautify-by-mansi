@@ -279,3 +279,50 @@ test("customer design API uses a verified session and derives ownership server-s
   assert.match(route, /supabaseRestAsUser/);
   assert.doesNotMatch(route, /SUPABASE_SERVICE_ROLE_KEY/);
 });
+
+
+test("customer auth recovery endpoint verifies email token hashes server-side and sets HttpOnly cookies", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/customer-account/verify/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /token_hash/);
+  assert.match(route, /\/auth\/v1\/verify/);
+  assert.match(route, /applyCustomerSessionCookies/);
+  assert.match(route, /recovery/);
+  assert.doesNotMatch(route, /service_role|SUPABASE_SERVICE_ROLE_KEY/i);
+});
+
+test("customer account API supports non-enumerating password recovery and verified password changes", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/customer-account/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /request_recovery/);
+  assert.match(route, /recoveryEmailSent/);
+  assert.match(route, /customerAuthUpdateUser/);
+  assert.match(route, /getCustomerSession\(\)/);
+  assert.match(route, /auth\/v1\/recover/);
+});
+
+test("password recovery page waits for a verified cookie session and has matching password fields", async () => {
+  const page = await readFile(
+    new URL("../apps/web/src/app/account/recovery/page.tsx", import.meta.url),
+    "utf8"
+  );
+  assert.match(page, /api\/customer-account/);
+  assert.match(page, /update_password/);
+  assert.match(page, /confirmPassword/);
+  assert.match(page, /passwords do not match/i);
+});
+
+test("cloud sync setup guide documents the required Supabase confirmation and recovery templates", async () => {
+  const guide = await readFile(
+    new URL("../docs/CUSTOMER-DESIGN-CLOUD-SYNC.md", import.meta.url),
+    "utf8"
+  );
+  assert.match(guide, /Confirm signup/);
+  assert.match(guide, /Reset password/);
+  assert.match(guide, /\.TokenHash/);
+  assert.match(guide, /HttpOnly/);
+});
