@@ -14,6 +14,13 @@ type OrderItem = {
   lineTotal: number;
 };
 
+type OrderStatusEvent = {
+  id: string;
+  status: string;
+  event_type: "order_placed" | "status_changed" | "status_snapshot";
+  created_at: string;
+};
+
 type CustomerOrder = {
   id: string;
   reference: string;
@@ -24,6 +31,7 @@ type CustomerOrder = {
   fulfilment_type: string;
   order_status: string;
   payment_status: string;
+  order_status_events?: OrderStatusEvent[];
 };
 
 const statusStyles: Record<string, string> = {
@@ -36,6 +44,26 @@ const statusStyles: Record<string, string> = {
   Cancelled: "statusInactive",
 };
 
+const statusTitles: Record<string, string> = {
+  New: "Order request received",
+  Contacted: "Studio has contacted you",
+  Confirmed: "Order confirmed",
+  "In Progress": "Preparation in progress",
+  Ready: "Ready for pickup or dispatch",
+  Completed: "Order completed",
+  Cancelled: "Order cancelled",
+};
+
+const statusDescriptions: Record<string, string> = {
+  New: "Your order request has been saved for the studio.",
+  Contacted: "The studio has recorded that it contacted you.",
+  Confirmed: "The studio has confirmed your order details.",
+  "In Progress": "The studio has started preparing your order.",
+  Ready: "The studio has marked your order ready.",
+  Completed: "The studio has marked this order complete.",
+  Cancelled: "The studio has cancelled this order.",
+};
+
 function money(amount: number, currency = "INR") {
   return new Intl.NumberFormat("en-IN", {
     style: "currency", currency, maximumFractionDigits: 0,
@@ -46,6 +74,18 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short",
   }).format(new Date(value));
+}
+
+function eventTitle(event: OrderStatusEvent) {
+  if (event.event_type === "order_placed") return "Order request received";
+  if (event.event_type === "status_snapshot") return "Latest status on record";
+  return statusTitles[event.status] ?? "Order status updated";
+}
+
+function eventDescription(event: OrderStatusEvent) {
+  if (event.event_type === "order_placed") return "Your order request was saved to your account.";
+  if (event.event_type === "status_snapshot") return "This is the latest status available for this order.";
+  return statusDescriptions[event.status] ?? "The studio updated your order status.";
 }
 
 export function CustomerOrdersDashboard() {
@@ -96,7 +136,7 @@ export function CustomerOrdersDashboard() {
         <div>
           <p className={styles.eyebrow}>BEAUTIFY BY MANSI · ORDER HISTORY</p>
           <h1>Your orders,<br /><em>beautifully tracked.</em></h1>
-          <p className={styles.lede}>Your saved order requests and latest studio status appear here.</p>
+          <p className={styles.lede}>Your saved order requests and studio status updates appear here.</p>
         </div>
         <div className={styles.accountCard}>
           <span className={styles.cardLabel}>SAVED ORDERS</span>
@@ -113,28 +153,50 @@ export function CustomerOrdersDashboard() {
         </section>
       ) : (
         <div className={styles.activityList}>
-          {orders.map(order => (
-            <article className={styles.activityCard} key={order.id}>
-              <div className={styles.activityTop}>
-                <strong>{order.reference}</strong>
-                <span className={styles[statusStyles[order.order_status] ?? "statusInactive"]}>{order.order_status}</span>
-              </div>
-              <p>Placed {formatDate(order.created_at)}</p>
-              <ul>{(Array.isArray(order.items) ? order.items : []).map((item,index) => (
-                <li key={item.productId + "-" + index}>
-                  {item.name} · Size {item.size} · Qty {item.quantity} · {money(item.lineTotal, order.currency)}
-                </li>
-              ))}</ul>
-              <div className={styles.activityTop}>
-                <span>{order.fulfilment_type === "delivery" ? "Home delivery" : "Studio pickup"}</span>
-                <strong>{money(order.total, order.currency)}</strong>
-              </div>
-              <p>Payment: {order.payment_status}. No online payment is collected in this workflow.</p>
-              {(order.order_status === "New" || order.order_status === "Contacted") && (
-                <p className={styles.note}>The studio will confirm availability, fulfilment and final order details.</p>
-              )}
-            </article>
-          ))}
+          {orders.map(order => {
+            const events = Array.isArray(order.order_status_events) ? order.order_status_events : [];
+            return (
+              <article className={styles.activityCard} key={order.id}>
+                <div className={styles.activityTop}>
+                  <strong>{order.reference}</strong>
+                  <span className={styles[statusStyles[order.order_status] ?? "statusInactive"]}>{order.order_status}</span>
+                </div>
+                <p>Placed {formatDate(order.created_at)}</p>
+                <ul>{(Array.isArray(order.items) ? order.items : []).map((item,index) => (
+                  <li key={item.productId + "-" + index}>
+                    {item.name} · Size {item.size} · Qty {item.quantity} · {money(item.lineTotal, order.currency)}
+                  </li>
+                ))}</ul>
+                <div className={styles.activityTop}>
+                  <span>{order.fulfilment_type === "delivery" ? "Home delivery" : "Studio pickup"}</span>
+                  <strong>{money(order.total, order.currency)}</strong>
+                </div>
+                <p>Payment: {order.payment_status}. No online payment is collected in this workflow.</p>
+                <section className={styles.orderTimeline} aria-label={"Order updates for " + order.reference}>
+                  <h3>ORDER UPDATES</h3>
+                  {events.length === 0 ? (
+                    <p className={styles.note}>No status updates have been recorded yet.</p>
+                  ) : (
+                    <ol>
+                      {events.map(event => (
+                        <li key={event.id}>
+                          <span className={styles.timelineDot} aria-hidden="true" />
+                          <div>
+                            <strong>{eventTitle(event)}</strong>
+                            <p>{eventDescription(event)}</p>
+                            <time dateTime={event.created_at}>{formatDate(event.created_at)}</time>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </section>
+                {(order.order_status === "New" || order.order_status === "Contacted") && (
+                  <p className={styles.note}>The studio will confirm availability, fulfilment and final order details.</p>
+                )}
+              </article>
+            );
+          })}
         </div>
       )}
       <Link href="/account" className={styles.textLink}>Back to account ↗</Link>

@@ -44,3 +44,13 @@
 .activityTop>strong{color:#603b4b;font-size:11px;letter-spacing:.08em}
 .statusConfirmed,.statusInactive{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid #d8e1d0;background:#f5f8f2;color:#657b58;font-size:9px;letter-spacing:.05em}
 .statusInactive{border-color:#ead8d5;background:#fbf3f1;color:#936b68}
+
+.orderTimeline{margin-top:17px;padding-top:14px;border-top:1px solid #eadbd4}
+.orderTimeline h3{margin:0 0 12px;color:#9a746e;font-size:9px;font-weight:700;letter-spacing:.17em}
+.orderTimeline ol{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.orderTimeline li{position:relative;display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;padding:0 0 14px}
+.orderTimeline li:not(:last-child)::before{position:absolute;top:9px;bottom:-1px;left:4px;width:1px;background:#e3cfc7;content:""}
+.timelineDot{position:relative;z-index:1;width:9px;height:9px;margin-top:3px;border:2px solid #b98982;border-radius:50%;background:#fffaf7}
+.orderTimeline li strong{display:block;color:#603b4b;font-size:11px;font-weight:600}
+.orderTimeline li p{margin:3px 0;color:#806d68;font-size:10px}
+.orderTimeline time{color:#a18b82;font-size:9px}

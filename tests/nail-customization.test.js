@@ -514,3 +514,41 @@ test("successful order submission retains a visible order reference after cleari
   assert.match(page, /ORDER REQUEST SAVED/);
   assert.ok(page.includes("/account/orders"));
 });
+
+test("customer order status event migration records inserts and actual status changes with owner-only reads", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/015_customer_order_status_events.sql", import.meta.url),
+    "utf8"
+  );
+  assert.match(migration, /create table if not exists public.order_status_events/i);
+  assert.match(migration, /enable row level security/i);
+  assert.match(migration, /Customers read own order status events/i);
+  assert.match(migration, /revoke insert, update, delete on public.order_status_events from authenticated/i);
+  assert.match(migration, /security definer/i);
+  assert.match(migration, /after insert or update of order_status on public.orders/i);
+  assert.match(migration, /new.order_status is distinct from old.order_status/i);
+  assert.match(migration, /status_snapshot/i);
+});
+
+test("customer order API embeds status events in chronological order within the customer RLS query", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/orders/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /order_status_events\(id,status,event_type,created_at\)/);
+  assert.match(route, /order_status_events\.order/);
+  assert.match(route, /supabaseRestAsUser/);
+  assert.match(route, /session\.accessToken/);
+});
+
+test("customer order history displays database-recorded order status updates", async () => {
+  const component = await readFile(
+    new URL("../apps/web/src/components/customer-orders-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  assert.match(component, /OrderStatusEvent/);
+  assert.match(component, /ORDER UPDATES/);
+  assert.match(component, /order_status_events/);
+  assert.match(component, /statusTitles/);
+  assert.match(component, /dateTime=\{event\.created_at\}/);
+});
