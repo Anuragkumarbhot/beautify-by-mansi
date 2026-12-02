@@ -9,7 +9,10 @@ const schema = z.object({
   courierName: z.string().trim().max(80).optional().default(""),
   trackingReference: z.string().trim().max(120).optional().default(""),
   trackingUrl: z.string().trim().max(500).optional().default("")
-    .refine(value => !value || /^https:\/\//i.test(value), "Tracking links must use HTTPS."),
+    .refine(value => {
+      if (!value) return true;
+      try { return new URL(value).protocol === "https:"; } catch { return false; }
+    }, "Tracking links must be valid HTTPS URLs."),
 }).strict();
 
 type DeliveryStatus = "not_applicable" | "pending" | "dispatched" | "delivered";
