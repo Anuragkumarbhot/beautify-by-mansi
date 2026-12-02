@@ -19,6 +19,7 @@ type OrderStatusEvent = {
   status: string;
   event_type: "order_placed" | "status_changed" | "status_snapshot";
   created_at: string;
+  read_at: string | null;
 };
 
 type CustomerOrder = {
@@ -93,6 +94,7 @@ export function CustomerOrdersDashboard() {
   const [loading, setLoading] = useState(true);
   const [signedOut, setSignedOut] = useState(false);
   const [error, setError] = useState("");
+  const [markingRead, setMarkingRead] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -116,6 +118,35 @@ export function CustomerOrdersDashboard() {
       });
     return () => { active = false; };
   }, []);
+
+  const unreadCount = orders.reduce((count, order) =>
+    count + (order.order_status_events ?? []).filter(event => !event.read_at).length, 0
+  );
+
+  async function markAllAsRead() {
+    if (unreadCount === 0 || markingRead) return;
+    setMarkingRead(true);
+    setError("");
+    try {
+      const response = await fetch("/api/orders/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "mark_all_read" }),
+      });
+      if (!response.ok) throw new Error("NOTIFICATIONS_UPDATE_FAILED");
+      const readAt = new Date().toISOString();
+      setOrders(current => current.map(order => ({
+        ...order,
+        order_status_events: (order.order_status_events ?? []).map(event =>
+          event.read_at ? event : { ...event, read_at: readAt }
+        ),
+      })));
+    } catch {
+      setError("Order updates could not be marked as read. Please retry.");
+    } finally {
+      setMarkingRead(false);
+    }
+  }
 
   if (loading) return <section className={styles.dashboard}><p className={styles.status} role="status">Loading your orders…</p></section>;
 
@@ -144,6 +175,14 @@ export function CustomerOrdersDashboard() {
           <span className={styles.userId}>Most recent first</span>
         </div>
       </div>
+      {unreadCount > 0 && (
+        <div className={styles.notificationBar}>
+          <p><strong>{unreadCount}</strong> unread order update{unreadCount === 1 ? "" : "s"}</p>
+          <button type="button" onClick={() => void markAllAsRead()} disabled={markingRead}>
+            {markingRead ? "Updating…" : "Mark all as read"}
+          </button>
+        </div>
+      )}
       {error && <p className={styles.status} role="alert">{error}</p>}
       {orders.length === 0 ? (
         <section className={styles.panel}>
@@ -179,10 +218,10 @@ export function CustomerOrdersDashboard() {
                   ) : (
                     <ol>
                       {events.map(event => (
-                        <li key={event.id}>
+                        <li key={event.id} className={!event.read_at ? styles.unreadEvent : undefined}>
                           <span className={styles.timelineDot} aria-hidden="true" />
                           <div>
-                            <strong>{eventTitle(event)}</strong>
+                            <strong>{eventTitle(event)}{!event.read_at && <span className={styles.unreadLabel}>NEW</span>}</strong>
                             <p>{eventDescription(event)}</p>
                             <time dateTime={event.created_at}>{formatDate(event.created_at)}</time>
                           </div>

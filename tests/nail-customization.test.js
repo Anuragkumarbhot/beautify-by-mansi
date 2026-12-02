@@ -552,3 +552,46 @@ test("customer order history displays database-recorded order status updates", a
   assert.match(component, /statusTitles/);
   assert.match(component, /dateTime=\{event\.created_at\}/);
 });
+
+
+test("migration 016 adds private unread state and marks only baseline snapshots read", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/016_customer_order_notification_read_state.sql", import.meta.url),
+    "utf8"
+  );
+  assert.match(migration, /add column if not exists read_at timestamptz/i);
+  assert.match(migration, /where event_type = 'status_snapshot' and read_at is null/i);
+  assert.match(migration, /where read_at is null/i);
+  assert.match(migration, /customer_user_id, created_at desc/i);
+});
+
+test("mark-all-read API verifies same-origin customer session and scopes updates to that customer", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/orders/notifications/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /request\.headers\.get\("origin"\)/);
+  assert.match(route, /getCustomerSession\(\)/);
+  assert.match(route, /session\.user\.id/);
+  assert.match(route, /customer_user_id: "eq\." \+ session\.user\.id/);
+  assert.match(route, /read_at: "is\.null"/);
+  assert.match(route, /method: "PATCH"/);
+  assert.match(route, /body: JSON\.stringify\(\{ read_at: readAt \}\)/);
+  assert.match(route, /bodySchema/);
+});
+
+test("customer orders show unread update count and mark-read action", async () => {
+  const component = await readFile(
+    new URL("../apps/web/src/components/customer-orders-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  const orderApi = await readFile(
+    new URL("../apps/web/src/app/api/orders/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(orderApi, /order_status_events\(id,status,event_type,created_at,read_at\)/);
+  assert.match(component, /unreadCount/);
+  assert.match(component, /Mark all as read/);
+  assert.match(component, /styles\.unreadEvent/);
+  assert.match(component, /fetch\("\/api\/orders\/notifications"/);
+});

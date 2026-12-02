@@ -54,3 +54,12 @@
 .orderTimeline li strong{display:block;color:#603b4b;font-size:11px;font-weight:600}
 .orderTimeline li p{margin:3px 0;color:#806d68;font-size:10px}
 .orderTimeline time{color:#a18b82;font-size:9px}
+
+.notificationBar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 18px;padding:12px 15px;border:1px solid #e5d1c8;background:#fff8f4}
+.notificationBar p{margin:0;color:#795963;font-size:11px}
+.notificationBar p strong{color:#613d4d;font-size:13px}
+.notificationBar button{flex:none;padding:8px 11px;border:1px solid #795061;background:#fffdfa;color:#70485a;font:inherit;font-size:10px;cursor:pointer}
+.notificationBar button:disabled{opacity:.55;cursor:wait}
+.unreadEvent>div{padding:8px 10px;margin:-8px -10px 0 0;border-left:2px solid #b98982;background:#fff6f1}
+.unreadLabel{display:inline-flex;margin-left:8px;padding:2px 5px;background:#f1e2dc;color:#895d5e;font-size:8px;letter-spacing:.1em;vertical-align:middle}
+@media(max-width:420px){.notificationBar{align-items:flex-start;flex-direction:column}.notificationBar button{width:100%}}

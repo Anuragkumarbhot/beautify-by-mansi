@@ -129,3 +129,20 @@ Migration: `supabase/migrations/015_customer_order_status_events.sql`.
 - Migration 015 is committed but is not applied to a live Supabase project.
 - Apply migration 015 after migration 014 in the exact Supabase project used by the V2 deployment. Until then, the nested status-event relation will not be available in the live database.
 - This milestone does not collect payment, send external notifications or change the order status workflow.
+
+
+## 9. Unread customer order updates — Milestone 21
+
+Migration: `supabase/migrations/016_customer_order_notification_read_state.sql`.
+
+- Adds a nullable `read_at` timestamp to order status events. A null value means that the customer has not yet marked the event as read.
+- Baseline `status_snapshot` records are marked read during migration because they describe pre-existing state, not a newly delivered update. New order and status-change events remain unread.
+- The customer order page calculates an unread update count, highlights unread timeline entries and offers a **Mark all as read** action.
+- The mark-read endpoint requires a same-origin request and a verified customer session. It updates only unread events whose `customer_user_id` matches the authenticated user.
+- Customers still have no direct table write permission. The server performs the narrow `read_at` update after verifying the session; event status, order ownership and event content are not accepted from the browser.
+
+### Milestone 21 deployment boundary
+
+- Migration 016 is committed but has not been applied to a live Supabase project.
+- Apply migration 016 after migration 015 in the exact V2 Supabase project. Until then, unread counters and the mark-read action cannot operate against the live database.
+- This is an in-account read-state feature only. It does not send email, WhatsApp, SMS or push messages.
