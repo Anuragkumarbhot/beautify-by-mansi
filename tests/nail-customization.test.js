@@ -535,7 +535,7 @@ test("customer order API embeds status events in chronological order within the 
     new URL("../apps/web/src/app/api/orders/route.ts", import.meta.url),
     "utf8"
   );
-  assert.match(route, /order_status_events\(id,status,event_type,created_at\)/);
+  assert.match(route, /order_status_events\(id,status,event_type,created_at,read_at\)/);
   assert.match(route, /order_status_events\.order/);
   assert.match(route, /supabaseRestAsUser/);
   assert.match(route, /session\.accessToken/);
