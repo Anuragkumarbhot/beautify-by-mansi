@@ -14,7 +14,7 @@ import { cookies } from "next/headers";
 const actionSchema = z.object({
   action: z.enum(["sign_in", "sign_up", "sign_out", "request_recovery", "update_password"]),
   email: z.string().trim().email().max(254).optional(),
-  password: z.string().min(8).max(72).optional(),
+  password: z.string().min(6).max(72).optional(),
 }).strict();
 
 export async function GET() {
