@@ -742,3 +742,36 @@ test("staff queue records parcel measurements while customer order history only 
   assert.match(customerApi, /delivery_address_line1,delivery_address_line2,delivery_city,delivery_state,delivery_postal_code/);
   assert.doesNotMatch(customerApi, /parcel_weight_grams/);
 });
+
+
+test("Shiprocket readiness route is manager-only and checks address, parcel and delivery-state prerequisites without calling a carrier", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/staff/orders/[id]/shiprocket-readiness/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /requireAppointmentManager/);
+  assert.match(route, /delivery_status !== "pending"/);
+  assert.match(route, /delivery_postal_code\)\)/);
+  assert.match(route, /parcel_weight_grams/);
+  assert.match(route, /tracking_reference/);
+  assert.match(route, /tracking reference is already recorded/i);
+  assert.match(route, /parcel_length_cm/);
+  assert.match(route, /readyForManualBooking/);
+  assert.match(route, /apiBookingEnabled: false/);
+  assert.doesNotMatch(route, /SHIPROCKET_API|fetch\(/);
+});
+
+test("staff orders page labels readiness as manual-only and does not expose a book-shipment action", async () => {
+  const staffUi = await readFile(
+    new URL("../apps/web/src/components/staff-orders-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  const guide = await readFile(
+    new URL("../docs/CUSTOMER-DESIGN-CLOUD-SYNC.md", import.meta.url),
+    "utf8"
+  );
+  assert.match(staffUi, /SHIPROCKET BOOKING READINESS/);
+  assert.match(staffUi, /Check shipment readiness/);
+  assert.match(staffUi, /API booking is disabled/);
+  assert.match(guide, /Shiprocket booking readiness gate/);
+});

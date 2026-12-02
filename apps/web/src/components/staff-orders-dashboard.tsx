@@ -45,6 +45,14 @@ type StaffOrder = {
   delivered_at: string | null;
 };
 
+type ShiprocketReadiness = {
+  readyForManualBooking: boolean;
+  blockers: string[];
+  integrationMode: "manual_only";
+  apiBookingEnabled: false;
+  note: string;
+};
+
 const filters = ["all", "New", "Contacted", "Confirmed", "In Progress", "Ready", "Completed", "Cancelled"];
 const nextStatuses: Record<string, string[]> = {
   New: ["Contacted", "Confirmed", "Cancelled"],
@@ -77,6 +85,8 @@ export function StaffOrdersDashboard() {
   const [savingId,setSavingId]=useState("");
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const [readinessByOrder,setReadinessByOrder]=useState<Record<string,ShiprocketReadiness>>({});
+  const [checkingReadinessId,setCheckingReadinessId]=useState("");
 
   async function loadOrders(accessToken:string,selectedFilter=filter) {
     setLoading(true);setError("");
@@ -168,6 +178,20 @@ export function StaffOrdersDashboard() {
       await loadOrders(token);
     } catch(e) {setError(e instanceof Error?e.message:"Parcel details update failed.");}
     finally {setSavingId("");}
+  }
+
+  async function checkShiprocketReadiness(order:StaffOrder) {
+    if(!token)return;
+    setCheckingReadinessId(order.id);setError("");
+    try {
+      const response=await fetch("/api/staff/orders/"+order.id+"/shiprocket-readiness",{
+        headers:{Authorization:"Bearer "+token},cache:"no-store"
+      });
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||"Could not check shipment readiness.");
+      setReadinessByOrder(current=>({...current,[order.id]:result.readiness as ShiprocketReadiness}));
+    } catch(e) {setError(e instanceof Error?e.message:"Could not check shipment readiness.");}
+    finally {setCheckingReadinessId("");}
   }
 
   async function updateStatus(order:StaffOrder,nextStatus:string) {
@@ -279,6 +303,21 @@ export function StaffOrdersDashboard() {
                     <button type="submit" disabled={savingId===order.id}>{savingId===order.id?"Saving…":"Save package details"}</button>
                     <p className={styles.note}>Measure the fully packed parcel, not the nail product alone. Record actual packed weight and outer dimensions before booking in Shiprocket.</p>
                   </form>
+                  <section className={styles.readinessPanel}>
+                    <h3>SHIPROCKET BOOKING READINESS</h3>
+                    <button type="button" onClick={()=>void checkShiprocketReadiness(order)} disabled={checkingReadinessId===order.id}>
+                      {checkingReadinessId===order.id?"Checking…":"Check shipment readiness"}
+                    </button>
+                    {readinessByOrder[order.id]&&(
+                      <div className={styles.readinessResult} role="status">
+                        <strong>{readinessByOrder[order.id].readyForManualBooking?"Ready for manual Shiprocket booking":"More details required"}</strong>
+                        {readinessByOrder[order.id].blockers.length>0&&(
+                          <ul>{readinessByOrder[order.id].blockers.map(item=><li key={item}>{item}</li>)}</ul>
+                        )}
+                        <p className={styles.note}>API booking is disabled. This check does not create a shipment; book it in Shiprocket manually and copy the real AWB back here.</p>
+                      </div>
+                    )}
+                  </section>
                   </>
                 )}
                 {nextStatuses[order.order_status]?.length?(

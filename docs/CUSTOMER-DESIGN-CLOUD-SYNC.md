@@ -209,3 +209,13 @@ Migration: `supabase/migrations/018_shiprocket_shipment_preparation.sql`.
 - These fields prepare the data required for a future shipment-booking integration. The manager must measure the actual packed parcel and verify the recipient's address before using Shiprocket.
 - No Shiprocket credentials, API calls, shipping label, pickup booking, courier selection, tracking polling or webhook has been added. The AWB remains manually sourced from Shiprocket.
 - Migration 018 is committed only and must be applied after migration 017 in the exact V2 Supabase project. Existing free-text delivery addresses remain available for staff review but are not silently converted into structured address components.
+
+
+## 13. Shiprocket booking readiness gate — Milestone 25
+
+- Adds a manager-only read endpoint at `GET /api/staff/orders/[id]/shiprocket-readiness`.
+- Checks that an order is a non-cancelled home-delivery order in Pending dispatch state.
+- Checks structured Indian recipient address, six-digit PIN code, packed weight and all three outer parcel dimensions.
+- The staff order queue can run this check and displays missing information without sending recipient data to the browser beyond the already manager-visible order record.
+- A ready result means only **ready for manual booking in Shiprocket**. The endpoint performs no outbound request and cannot create a label, AWB or pickup.
+- API booking is explicitly disabled. Provider endpoints, authentication contract, webhook signature verification and label/manifest responses must be verified against Shiprocket's current API documentation before a live adapter is implemented.
