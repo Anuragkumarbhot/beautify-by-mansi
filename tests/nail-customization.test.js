@@ -649,3 +649,22 @@ test("customer and staff order queues expose delivery status and tracking detail
   assert.match(staffUi, /Save delivery details/);
   assert.match(staffUi, /\/tracking/);
 });
+
+
+test("Shiprocket delivery hand-off defaults the courier and documents that AWBs remain manually sourced", async () => {
+  const staffUi = await readFile(
+    new URL("../apps/web/src/components/staff-orders-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  const guide = await readFile(
+    new URL("../docs/CUSTOMER-DESIGN-CLOUD-SYNC.md", import.meta.url),
+    "utf8"
+  );
+  assert.match(staffUi, /defaultValue=\{order\.courier_name \|\| "Shiprocket"\}/);
+  assert.match(staffUi, /book the shipment in Shiprocket first/i);
+  assert.match(staffUi, /does not create labels or receive automatic carrier scans yet/i);
+  assert.match(guide, /Shiprocket courier hand-off/i);
+  assert.match(guide, /does not create Shiprocket shipments/i);
+  assert.match(guide, /delivery address as one free-text field/i);
+  assert.match(guide, /Never put Shiprocket credentials in browser code/i);
+});

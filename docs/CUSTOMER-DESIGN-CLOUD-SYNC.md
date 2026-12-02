@@ -164,3 +164,27 @@ Migration: `supabase/migrations/017_order_delivery_tracking.sql`.
 - Migration 017 is committed but has not been applied to a live Supabase project. Apply it after migration 016 in the exact V2 Supabase project.
 - No carrier API, live parcel-location feed, courier webhook or customer email/WhatsApp/SMS delivery is integrated. The tracking link and reference are manually supplied by studio staff.
 - Payment status and the existing order-status transition workflow are unchanged.
+
+
+## 11. Shiprocket courier hand-off — Milestone 23
+
+The staff delivery form now defaults the courier field to **Shiprocket** for new delivery records and documents the required manual hand-off.
+
+### Current workflow
+
+1. Confirm the customer's order and delivery address with the customer.
+2. Create/book the parcel in the Shiprocket account using the verified recipient and pickup details.
+3. Review the shipment details and package information in Shiprocket, then generate the shipment label/AWB and arrange pickup.
+4. Copy the AWB/tracking reference, courier name and the HTTPS tracking URL from the Shiprocket shipment record.
+5. In the V2 studio queue at `/staff/orders`, save courier **Shiprocket**, the AWB and tracking URL. Keep the website delivery state as Pending until the parcel is physically handed to the courier.
+6. After handover, set the V2 delivery state to Dispatched. The customer can then see the courier, AWB, delivery state and tracking link in `/account/orders`.
+
+### Automation boundary
+
+This is a manual Shiprocket hand-off, not a Shiprocket API integration. The website does not create Shiprocket shipments, generate labels, select a courier, book pickups, poll tracking scans or receive carrier webhooks. Studio staff must obtain the real AWB from Shiprocket; the website must never invent one.
+
+Automatic shipment booking is not enabled because the current order record stores the delivery address as one free-text field and does not capture validated address components (including postal code, city and state) or package weight/dimensions. Before enabling Shiprocket API booking, add and validate those fields, define a verified pickup location and package defaults, and introduce an explicit manager-only **Book shipment** action with idempotency and auditable failure handling. Do not auto-book on order creation or customer checkout.
+
+Shiprocket API endpoints, credentials and webhook verification must be implemented against the current Shiprocket API documentation before enabling live API calls. Never put Shiprocket credentials in browser code, source control or customer-visible responses. Store secrets only in the V2 hosting platform's server-side environment settings.
+
+The website's existing order/payment state is unchanged. A saved AWB is not proof that the parcel has been picked up, and a tracking URL does not guarantee a live tracking feed.

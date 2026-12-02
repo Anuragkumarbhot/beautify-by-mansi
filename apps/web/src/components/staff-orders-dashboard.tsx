@@ -211,7 +211,7 @@ export function StaffOrdersDashboard() {
                       </select>
                     </label>
                     <label>Courier / delivery partner
-                      <input name="courierName" maxLength={80} defaultValue={order.courier_name??""} disabled={order.delivery_status==="delivered"} placeholder="e.g. India Post"/>
+                      <input name="courierName" maxLength={80} defaultValue={order.courier_name || "Shiprocket"} disabled={order.delivery_status==="delivered"} placeholder="Shiprocket (or another courier)"/>
                     </label>
                     <label>Tracking reference
                       <input name="trackingReference" maxLength={120} defaultValue={order.tracking_reference??""} disabled={order.delivery_status==="delivered"} placeholder="AWB / tracking number"/>
@@ -222,7 +222,7 @@ export function StaffOrdersDashboard() {
                     <button type="submit" disabled={savingId===order.id||order.delivery_status==="delivered"}>
                       {savingId===order.id?"Saving…":order.delivery_status==="delivered"?"Delivery completed":"Save delivery details"}
                     </button>
-                    <p className={styles.note}>Mark as dispatched only after the parcel has been handed to the courier. Delivery cannot be reverted once completed.</p>
+                    <p className={styles.note}>Shiprocket hand-off: book the shipment in Shiprocket first, then enter its AWB and HTTPS tracking URL above. This website does not create labels or receive automatic carrier scans yet. Mark as dispatched only after the parcel is handed to the courier. Delivery cannot be reverted once completed.</p>
                   </form>
                 )}
                 {nextStatuses[order.order_status]?.length?(
