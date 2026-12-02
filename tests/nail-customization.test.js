@@ -406,3 +406,86 @@ test("account activity route is discoverable from customer dashboard", async () 
   );
   assert.match(component, /\/account\/activity/);
 });
+
+
+test("customer order migration enables account ownership and revokes public direct inserts", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/014_customer_order_management.sql", import.meta.url),
+    "utf8"
+  );
+  assert.match(migration, /customer_user_id uuid references auth\.users/i);
+  assert.match(migration, /idempotency_key uuid/i);
+  assert.match(migration, /orders_idempotency_key_unique_idx/i);
+  assert.match(migration, /Customers read own orders/i);
+  assert.match(migration, /customer_user_id = \(select auth\.uid\(\)\)/i);
+  assert.match(migration, /revoke insert on public\.orders from anon, authenticated/i);
+});
+
+test("customer order API requires a signed-in account and calculates totals from the server catalogue", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/orders/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /getCustomerSession\(\)/);
+  assert.match(route, /products\.find/);
+  assert.match(route, /product\.price/);
+  assert.match(route, /lineTotal/);
+  assert.match(route, /idempotencyKey/);
+  assert.match(route, /supabaseRestAsServiceRole/);
+  assert.match(route, /CUSTOMER_AUTH_REQUIRED/);
+  assert.doesNotMatch(route, /payload\.total|payload\.subtotal/);
+});
+
+test("customer order history uses the authenticated user's RLS context", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/orders/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /supabaseRestAsUser/);
+  assert.match(route, /customer_user_id/);
+  assert.match(route, /session\.accessToken/);
+  assert.doesNotMatch(route, /supabaseRestAsServiceRole<unknown\[]>/);
+});
+
+test("staff order API is manager-only and validates forward-only status transitions", async () => {
+  const listRoute = await readFile(
+    new URL("../apps/web/src/app/api/staff/orders/route.ts", import.meta.url),
+    "utf8"
+  );
+  const detailRoute = await readFile(
+    new URL("../apps/web/src/app/api/staff/orders/[id]/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(listRoute, /requireAppointmentManager/);
+  assert.match(detailRoute, /requireAppointmentManager/);
+  assert.match(detailRoute, /transitions/);
+  assert.match(detailRoute, /ORDER_STATUS_TRANSITION_NOT_ALLOWED/);
+  assert.match(detailRoute, /order_status=eq/);
+});
+
+test("customer checkout saves orders through the API instead of WhatsApp-only enquiries", async () => {
+  const page = await readFile(
+    new URL("../apps/web/src/app/cart/page.tsx", import.meta.url),
+    "utf8"
+  );
+  assert.match(page, /fetch\("\/api\/orders"/);
+  assert.match(page, /Submit order request/);
+  assert.match(page, /Sign in to continue/);
+  assert.doesNotMatch(page, /wa\.me\//);
+});
+
+test("customer and staff order dashboards expose saved orders and the status workflow", async () => {
+  const customerPage = await readFile(
+    new URL("../apps/web/src/components/customer-orders-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  const staffPage = await readFile(
+    new URL("../apps/web/src/components/staff-orders-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  assert.match(customerPage, /order_status/);
+  assert.match(customerPage, /reference/);
+  assert.match(staffPage, /Studio order queue/);
+  assert.match(staffPage, /nextStatuses/);
+  assert.match(staffPage, /orderStatus/);
+});

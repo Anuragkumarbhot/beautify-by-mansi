@@ -19,9 +19,13 @@ export default function CartPage() {
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [orderReference, setOrderReference] = useState("");
+  const [idempotencyKey, setIdempotencyKey] = useState("");
 
-  function submitEnquiry(event: FormEvent<HTMLFormElement>) {
+  async function submitEnquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
     if (!items.length) {
       setFeedback("Your bag is empty.");
       return;
@@ -31,33 +35,48 @@ export default function CartPage() {
       return;
     }
 
-    const orderReference = "BBM-" + Date.now().toString(36).toUpperCase();
-    const orderLines = items.map((item) =>
-      "- " + item.name + " | Size: " + item.size +
-      (item.sizingNotes ? " | Sizing: " + item.sizingNotes : "") +
-      (item.customization ? " | Custom design concept: " + describeNailCustomization(item.customization) : "") +
-      " | Qty: " + item.quantity + " | " + formatPrice(item.price * item.quantity)
-    );
-    const message = [
-      "Hello Beautify by Mansi! I would like to place a press-on nail order enquiry.",
-      "Reference: " + orderReference,
-      "",
-      ...orderLines,
-      "",
-      "Estimated subtotal: " + formatPrice(subtotal),
-      "Fulfilment: " + (fulfilment === "delivery" ? "Home delivery" : "Studio pickup"),
-      address.trim() ? "Delivery address: " + address.trim() : "",
-      "Name: " + name.trim(),
-      "WhatsApp: " + phone.trim(),
-      email.trim() ? "Email: " + email.trim() : "",
-      notes.trim() ? "Notes: " + notes.trim() : "",
-      "",
-      "Please confirm availability, sizing, delivery charges and final price.",
-    ].filter(Boolean).join("\n");
-
-    const url = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(message);
-    window.open(url, "_blank", "noopener,noreferrer");
-    setFeedback("Your WhatsApp order enquiry has been prepared. Send the message in WhatsApp to contact the studio.");
+    const key = idempotencyKey || crypto.randomUUID();
+    setIdempotencyKey(key);
+    setSubmitting(true);
+    setFeedback("");
+    setOrderReference("");
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idempotencyKey: key,
+          customerName: name.trim(),
+          customerPhone: phone.trim(),
+          fulfilmentType: fulfilment === "delivery" ? "delivery" : "studio",
+          deliveryAddress: fulfilment === "delivery" ? address.trim() : "",
+          customerNotes: notes.trim(),
+          items: items.map(item => ({
+            productId: item.productId,
+            size: item.size,
+            sizingNotes: item.sizingNotes ?? "",
+            quantity: item.quantity,
+            ...(item.customization ? { customization: item.customization } : {}),
+          })),
+        }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        setFeedback("Sign in to your customer account before submitting an order. Your bag will remain saved on this device.");
+        return;
+      }
+      if (!response.ok || !payload.order?.reference) {
+        throw new Error(payload.error || "ORDER_CREATION_FAILED");
+      }
+      setOrderReference(payload.order.reference);
+      setFeedback("Your order request has been saved. The studio will confirm availability, fulfilment and the final details. No payment has been collected.");
+      clearCart();
+      setIdempotencyKey(crypto.randomUUID());
+    } catch {
+      setFeedback("The order could not be saved. Your bag is unchanged; please retry.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -67,7 +86,7 @@ export default function CartPage() {
         <div className="cart-page-heading">
           <p className="eyebrow">THE BEAUTY EDIT</p>
           <h1>Your bag.</h1>
-          <p>Review your designs and send an enquiry to the studio.</p>
+          <p>Review your designs and submit an order request to the studio.</p>
         </div>
 
         {!items.length ? (
@@ -105,9 +124,9 @@ export default function CartPage() {
 
             <aside className="checkout-panel">
               <div className="summary-row"><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
-              <p className="checkout-disclaimer">Delivery charges, availability and final pricing are confirmed by the studio. No online payment is collected in this V2 preview.</p>
+              <p className="checkout-disclaimer">Order requests are saved to your account. The studio confirms availability, delivery charges and final details. No online payment is collected.</p>
               <form className="enquiry-form" onSubmit={submitEnquiry}>
-                <h2>Order enquiry</h2>
+                <h2>Customer order</h2>
                 <label className="field-label" htmlFor="customer-name">Your name</label>
                 <input id="customer-name" className="form-control" autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} />
                 <label className="field-label" htmlFor="customer-phone">WhatsApp number</label>
@@ -127,8 +146,10 @@ export default function CartPage() {
                 )}
                 <label className="field-label" htmlFor="order-notes">Additional notes (optional)</label>
                 <textarea id="order-notes" className="form-control" rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />
-                <button className="button button-primary submit-enquiry" type="submit">Continue to WhatsApp ↗</button>
+                <button className="button button-primary submit-enquiry" type="submit" disabled={submitting}>{submitting ? "Saving order…" : "Submit order request"}</button>
                 {feedback && <p className="form-feedback" role="status">{feedback}</p>}
+                {feedback.includes("Sign in to your customer account") && <Link className="button button-secondary" href="/virtual-store">Sign in to continue</Link>}
+                {orderReference && <p className="form-feedback" role="status">Order reference: <strong>{orderReference}</strong> · <Link href="/account/orders">View order history</Link></p>}
               </form>
             </aside>
           </div>

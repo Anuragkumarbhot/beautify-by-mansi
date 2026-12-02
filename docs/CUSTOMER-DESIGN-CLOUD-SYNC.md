@@ -87,3 +87,27 @@ The activity center separates upcoming confirmed appointments from past or inact
 The current press-on cart creates a WhatsApp enquiry and does not insert a row into `public.orders`. Therefore there is no honest customer order history to display yet. The activity center explicitly explains this limitation rather than reading admin-only order data or attempting unsafe email-based matching.
 
 The page displays the current recorded appointment status as an in-app activity update. Email, SMS and push notification delivery are not configured by this milestone.
+
+
+## 7. Online order management — Milestone 19
+
+Migration: `supabase/migrations/014_customer_order_management.sql`.
+
+### Customer checkout and order ownership
+- Customer order submission requires a signed-in Beautify by Mansi account.
+- The server validates product IDs against `apps/web/src/features/catalogue/products.ts`, calculates line totals using the server catalogue and creates immutable item snapshots. Browser-supplied price, discount, total, payment state and order status are not trusted.
+- A customer-scoped idempotency key prevents retry requests from creating duplicate order records.
+- New website orders receive a generated `BBM-ORD-` reference, status `New`, payment status `Not Started`, payment provider `none` and source `website`.
+- The verified Supabase user ID is saved as `customer_user_id`. Customer history reads use the customer's JWT and owner-only RLS.
+- Orders are requests. The studio must confirm availability, fulfilment and final details.
+
+### Staff workflow
+- `/staff/orders` provides a private owner/manager queue using the existing appointment staff-membership check.
+- Allowed transitions: New → Contacted/Confirmed; Contacted → Confirmed; Confirmed → In Progress; In Progress → Ready; Ready → Completed. Open states may also be Cancelled. Completed and Cancelled are terminal.
+- Manager-only server endpoints control status changes. Browser/customer roles cannot write order status.
+- Staff status changes do not alter payment status.
+
+### Payment and legacy data
+- No payment is collected and no order is marked Paid. Razorpay checkout and webhook verification remain future work.
+- Legacy orders without `customer_user_id` remain available to authorised staff but are not automatically matched to accounts by phone or email.
+- Migration 014 is committed only; it has not been applied to a live Supabase project. Apply it to the exact V2 Supabase project after confirming the target.

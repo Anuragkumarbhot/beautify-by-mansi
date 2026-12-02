@@ -234,8 +234,8 @@ export function CustomerActivityDashboard() {
         <div className={styles.panel}>
           <p className={styles.eyebrow}>ORDER ENQUIRIES</p>
           <h2>Press-on order history</h2>
-          <p className={styles.note}>The current cart sends order enquiries to WhatsApp and does not create website order records. This section will become order history after a saved checkout is implemented.</p>
-          <Link href="/shop" className={styles.textLink}>Browse the collection ↗</Link>
+          <p className={styles.note}>Website order requests are saved to your account. View order references, items and the latest studio status in your order history.</p>
+          <Link href="/account/orders" className={styles.textLink}>View saved orders ↗</Link>
         </div>
         <div className={styles.panel}>
           <p className={styles.eyebrow}>ACTIVITY UPDATES</p>
