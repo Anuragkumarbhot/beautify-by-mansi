@@ -24,6 +24,16 @@ type StaffOrder = {
   currency: string;
   fulfilment_type: string;
   delivery_address: string;
+  delivery_address_line1: string;
+  delivery_address_line2: string;
+  delivery_city: string;
+  delivery_state: string;
+  delivery_postal_code: string;
+  delivery_country: string;
+  parcel_weight_grams: number | null;
+  parcel_length_cm: number | string | null;
+  parcel_width_cm: number | string | null;
+  parcel_height_cm: number | string | null;
   customer_notes: string;
   order_status: string;
   payment_status: string;
@@ -135,6 +145,31 @@ export function StaffOrdersDashboard() {
     finally {setSavingId("");}
   }
 
+  async function updateParcel(order:StaffOrder,event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if(!token)return;
+    const form=new FormData(event.currentTarget);
+    const payload={
+      weightGrams:Number(form.get("weightGrams")),
+      lengthCm:Number(form.get("lengthCm")),
+      widthCm:Number(form.get("widthCm")),
+      heightCm:Number(form.get("heightCm")),
+    };
+    setSavingId(order.id);setError("");setNotice("");
+    try {
+      const response=await fetch("/api/staff/orders/"+order.id+"/parcel",{
+        method:"PATCH",
+        headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        body:JSON.stringify(payload)
+      });
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||"Parcel details update failed.");
+      setNotice(order.reference+" parcel measurements saved.");
+      await loadOrders(token);
+    } catch(e) {setError(e instanceof Error?e.message:"Parcel details update failed.");}
+    finally {setSavingId("");}
+  }
+
   async function updateStatus(order:StaffOrder,nextStatus:string) {
     if(!token)return;
     if(nextStatus==="Cancelled"&&!window.confirm("Cancel order "+order.reference+"?"))return;
@@ -197,7 +232,9 @@ export function StaffOrdersDashboard() {
                 <h2>{order.customer_name}</h2>
                 <p><a href={"tel:"+order.customer_phone}>{order.customer_phone}</a>{order.customer_email?" · "+order.customer_email:""}</p>
                 <ul>{(Array.isArray(order.items)?order.items:[]).map((item,index)=><li key={order.id+"-"+index}>{item.name} · {item.size} · Qty {item.quantity} · {money(item.lineTotal,order.currency)}</li>)}</ul>
-                <p>{order.fulfilment_type==="delivery"?"Delivery: "+order.delivery_address:"Studio pickup"} · <strong>{money(order.total,order.currency)}</strong></p>
+                <p>{order.fulfilment_type==="delivery"?"Delivery: "+(order.delivery_address_line1
+                  ? [order.delivery_address_line1,order.delivery_address_line2,order.delivery_city,order.delivery_state,order.delivery_postal_code,order.delivery_country].filter(Boolean).join(", ")
+                  : order.delivery_address):"Studio pickup"} · <strong>{money(order.total,order.currency)}</strong></p>
                 {order.customer_notes&&<p className={styles.note}>Customer note: {order.customer_notes}</p>}
                 <p className={styles.note}>Payment: {order.payment_status} · No online payment is collected.</p>
                 {order.fulfilment_type==="delivery"&&(
@@ -223,6 +260,23 @@ export function StaffOrdersDashboard() {
                       {savingId===order.id?"Saving…":order.delivery_status==="delivered"?"Delivery completed":"Save delivery details"}
                     </button>
                     <p className={styles.note}>Shiprocket hand-off: book the shipment in Shiprocket first, then enter its AWB and HTTPS tracking URL above. This website does not create labels or receive automatic carrier scans yet. Mark as dispatched only after the parcel is handed to the courier. Delivery cannot be reverted once completed.</p>
+                  </form>
+                  <form className={styles.deliveryForm} onSubmit={event=>void updateParcel(order,event)}>
+                    <h3>SHIPMENT PACKAGE DETAILS</h3>
+                    <label>Packed weight (grams)
+                      <input name="weightGrams" type="number" min="1" max="30000" step="1" required defaultValue={order.parcel_weight_grams??""}/>
+                    </label>
+                    <label>Length (cm)
+                      <input name="lengthCm" type="number" min="1" max="120" step="0.1" required defaultValue={order.parcel_length_cm??""}/>
+                    </label>
+                    <label>Width (cm)
+                      <input name="widthCm" type="number" min="1" max="120" step="0.1" required defaultValue={order.parcel_width_cm??""}/>
+                    </label>
+                    <label>Height (cm)
+                      <input name="heightCm" type="number" min="1" max="120" step="0.1" required defaultValue={order.parcel_height_cm??""}/>
+                    </label>
+                    <button type="submit" disabled={savingId===order.id}>{savingId===order.id?"Saving…":"Save package details"}</button>
+                    <p className={styles.note}>Measure the fully packed parcel, not the nail product alone. Record actual packed weight and outer dimensions before booking in Shiprocket.</p>
                   </form>
                 )}
                 {nextStatuses[order.order_status]?.length?(

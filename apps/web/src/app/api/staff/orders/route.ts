@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   if (!selected.success) return NextResponse.json({ error: "INVALID_ORDER_STATUS_FILTER" }, { status: 400 });
 
   const query = new URLSearchParams({
-    select: "id,reference,created_at,updated_at,customer_name,customer_phone,customer_email,items,subtotal,discount,total,currency,fulfilment_type,delivery_address,customer_notes,order_status,payment_status,delivery_status,courier_name,tracking_reference,tracking_url,dispatched_at,delivered_at",
+    select: "id,reference,created_at,updated_at,customer_name,customer_phone,customer_email,items,subtotal,discount,total,currency,fulfilment_type,delivery_address,delivery_address_line1,delivery_address_line2,delivery_city,delivery_state,delivery_postal_code,delivery_country,parcel_weight_grams,parcel_length_cm,parcel_width_cm,parcel_height_cm,customer_notes,order_status,payment_status,delivery_status,courier_name,tracking_reference,tracking_url,dispatched_at,delivered_at",
     order: "created_at.desc",
     limit: "100",
   });

@@ -668,3 +668,77 @@ test("Shiprocket delivery hand-off defaults the courier and documents that AWBs 
   assert.match(guide, /delivery address as one free-text field/i);
   assert.match(guide, /Never put Shiprocket credentials in browser code/i);
 });
+
+
+test("migration 018 adds validated structured Indian delivery and complete parcel measurement fields", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/018_shiprocket_shipment_preparation.sql", import.meta.url),
+    "utf8"
+  );
+  assert.match(migration, /delivery_address_line1/);
+  assert.match(migration, /delivery_city/);
+  assert.match(migration, /delivery_state/);
+  assert.ok(migration.includes("delivery_postal_code = '' or delivery_postal_code ~ '^[0-9]{6}$'"));
+  assert.match(migration, /parcel_weight_grams/);
+  assert.match(migration, /parcel_length_cm/);
+  assert.match(migration, /parcel_width_cm/);
+  assert.match(migration, /parcel_height_cm/);
+  assert.match(migration, /orders_parcel_measurements_complete_check/);
+});
+
+test("customer checkout captures structured delivery address and sends it to the server", async () => {
+  const page = await readFile(
+    new URL("../apps/web/src/app/cart/page.tsx", import.meta.url),
+    "utf8"
+  );
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/orders/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(page, /delivery-address-line1/);
+  assert.match(page, /delivery-city/);
+  assert.match(page, /delivery-state/);
+  assert.match(page, /delivery-postal-code/);
+  assert.match(page, /deliveryPostalCode/);
+  assert.ok(route.includes("deliveryPostalCode: z.string().regex(/^[0-9]{6}$/).optional()"));
+  assert.match(route, /delivery_address_line1: parsed\.data\.deliveryAddressLine1/);
+  assert.match(route, /delivery_country: "India"/);
+});
+
+test("parcel measurement endpoint is manager-only, validates packed dimensions and blocks cancelled or pickup orders", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/staff/orders/[id]/parcel/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /requireAppointmentManager/);
+  assert.match(route, /weightGrams: z\.number\(\)\.int\(\)\.min\(1\)\.max\(30000\)/);
+  assert.match(route, /lengthCm: z\.number\(\)\.min\(1\)\.max\(120\)/);
+  assert.match(route, /fulfilment_type !== "delivery"/);
+  assert.match(route, /order_status === "Cancelled"/);
+  assert.match(route, /method: "PATCH"/);
+});
+
+test("staff queue records parcel measurements while customer order history only exposes the delivery destination", async () => {
+  const staffUi = await readFile(
+    new URL("../apps/web/src/components/staff-orders-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  const staffApi = await readFile(
+    new URL("../apps/web/src/app/api/staff/orders/route.ts", import.meta.url),
+    "utf8"
+  );
+  const customerUi = await readFile(
+    new URL("../apps/web/src/components/customer-orders-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  const customerApi = await readFile(
+    new URL("../apps/web/src/app/api/orders/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(staffUi, /SHIPMENT PACKAGE DETAILS/);
+  assert.match(staffUi, /Save package details/);
+  assert.match(staffApi, /parcel_weight_grams,parcel_length_cm,parcel_width_cm,parcel_height_cm/);
+  assert.match(customerUi, /Delivery address:/);
+  assert.match(customerApi, /delivery_address_line1,delivery_address_line2,delivery_city,delivery_state,delivery_postal_code/);
+  assert.doesNotMatch(customerApi, /parcel_weight_grams/);
+});

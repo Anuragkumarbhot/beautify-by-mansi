@@ -188,3 +188,24 @@ Automatic shipment booking is not enabled because the current order record store
 Shiprocket API endpoints, credentials and webhook verification must be implemented against the current Shiprocket API documentation before enabling live API calls. Never put Shiprocket credentials in browser code, source control or customer-visible responses. Store secrets only in the V2 hosting platform's server-side environment settings.
 
 The website's existing order/payment state is unchanged. A saved AWB is not proof that the parcel has been picked up, and a tracking URL does not guarantee a live tracking feed.
+
+
+## 12. Structured delivery details and parcel preparation — Milestone 24
+
+Migration: `supabase/migrations/018_shiprocket_shipment_preparation.sql`.
+
+### Customer checkout
+- Home delivery checkout captures address line 1, optional line 2, city, state and a six-digit Indian PIN code.
+- The server validates the structured fields and derives the legacy display address from those verified fields. Studio pickup does not accept delivery-address data.
+- The authenticated customer order history shows the structured destination address for that customer's own order.
+
+### Studio parcel preparation
+- Active owners/managers can record packed weight in grams and outer length, width and height in centimetres from `/staff/orders`.
+- Weight range: 1–30,000 g. Each dimension: 1–120 cm, with at most one decimal place.
+- All four parcel measurements are saved together. The API refuses incomplete, invalid, non-delivery or cancelled-order parcel updates.
+- Parcel fields remain private to the manager order queue; customer order history does not expose them.
+
+### Shiprocket boundary
+- These fields prepare the data required for a future shipment-booking integration. The manager must measure the actual packed parcel and verify the recipient's address before using Shiprocket.
+- No Shiprocket credentials, API calls, shipping label, pickup booking, courier selection, tracking polling or webhook has been added. The AWB remains manually sourced from Shiprocket.
+- Migration 018 is committed only and must be applied after migration 017 in the exact V2 Supabase project. Existing free-text delivery addresses remain available for staff review but are not silently converted into structured address components.

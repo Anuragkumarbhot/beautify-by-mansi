@@ -13,7 +13,11 @@ export default function CartPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [fulfilment, setFulfilment] = useState("pickup");
-  const [address, setAddress] = useState("");
+  const [addressLine1, setAddressLine1] = useState("");
+  const [addressLine2, setAddressLine2] = useState("");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
+  const [postalCode, setPostalCode] = useState("");
   const [notes, setNotes] = useState("");
   const [feedback, setFeedback] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -27,8 +31,10 @@ export default function CartPage() {
       setFeedback("Your bag is empty.");
       return;
     }
-    if (fulfilment === "delivery" && !address.trim()) {
-      setFeedback("Add a delivery address or choose studio pickup.");
+    if (fulfilment === "delivery" && (
+      addressLine1.trim().length < 5 || !city.trim() || !state.trim() || !/^[0-9]{6}$/.test(postalCode)
+    )) {
+      setFeedback("Enter your street address, city, state and 6-digit PIN code.");
       return;
     }
 
@@ -46,7 +52,11 @@ export default function CartPage() {
           customerName: name.trim(),
           customerPhone: phone.trim(),
           fulfilmentType: fulfilment === "delivery" ? "delivery" : "studio",
-          deliveryAddress: fulfilment === "delivery" ? address.trim() : "",
+          deliveryAddressLine1: fulfilment === "delivery" ? addressLine1.trim() : "",
+          deliveryAddressLine2: fulfilment === "delivery" ? addressLine2.trim() : "",
+          deliveryCity: fulfilment === "delivery" ? city.trim() : "",
+          deliveryState: fulfilment === "delivery" ? state.trim() : "",
+          deliveryPostalCode: fulfilment === "delivery" ? postalCode : "",
           customerNotes: notes.trim(),
           items: items.map(item => ({
             productId: item.productId,
@@ -144,8 +154,16 @@ export default function CartPage() {
                 </select>
                 {fulfilment === "delivery" && (
                   <>
-                    <label className="field-label" htmlFor="delivery-address">Delivery address</label>
-                    <textarea id="delivery-address" className="form-control" rows={3} required value={address} onChange={(event) => setAddress(event.target.value)} />
+                    <label className="field-label" htmlFor="delivery-address-line1">Address line 1</label>
+                    <input id="delivery-address-line1" className="form-control" autoComplete="address-line1" maxLength={160} required value={addressLine1} onChange={(event) => setAddressLine1(event.target.value)} placeholder="House / flat, street, area" />
+                    <label className="field-label" htmlFor="delivery-address-line2">Address line 2 (optional)</label>
+                    <input id="delivery-address-line2" className="form-control" autoComplete="address-line2" maxLength={160} value={addressLine2} onChange={(event) => setAddressLine2(event.target.value)} placeholder="Landmark, apartment, etc." />
+                    <label className="field-label" htmlFor="delivery-city">City</label>
+                    <input id="delivery-city" className="form-control" autoComplete="address-level2" maxLength={80} required value={city} onChange={(event) => setCity(event.target.value)} />
+                    <label className="field-label" htmlFor="delivery-state">State</label>
+                    <input id="delivery-state" className="form-control" autoComplete="address-level1" maxLength={80} required value={state} onChange={(event) => setState(event.target.value)} />
+                    <label className="field-label" htmlFor="delivery-postal-code">PIN code</label>
+                    <input id="delivery-postal-code" className="form-control" autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} minLength={6} required value={postalCode} onChange={(event) => setPostalCode(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit Indian PIN code" />
                   </>
                 )}
                 <label className="field-label" htmlFor="order-notes">Additional notes (optional)</label>

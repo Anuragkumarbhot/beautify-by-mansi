@@ -23,15 +23,28 @@ const orderSchema = z.object({
     Array.from(value).filter(character => character >= "0" && character <= "9").length <= 15
   ),
   fulfilmentType: z.enum(["delivery", "studio"]),
-  deliveryAddress: z.string().trim().max(500).optional(),
+  deliveryAddressLine1: z.string().trim().min(5).max(160).optional(),
+  deliveryAddressLine2: z.string().trim().max(160).optional(),
+  deliveryCity: z.string().trim().min(2).max(80).optional(),
+  deliveryState: z.string().trim().min(2).max(80).optional(),
+  deliveryPostalCode: z.string().regex(/^[0-9]{6}$/).optional(),
   customerNotes: z.string().trim().max(1000).optional(),
   items: z.array(itemSchema).min(1).max(30),
 }).strict().superRefine((value, context) => {
-  if (value.fulfilmentType === "delivery" && !value.deliveryAddress?.trim()) {
-    context.addIssue({ code: "custom", path: ["deliveryAddress"], message: "A delivery address is required." });
+  const addressFields = [
+    value.deliveryAddressLine1,
+    value.deliveryAddressLine2,
+    value.deliveryCity,
+    value.deliveryState,
+    value.deliveryPostalCode,
+  ];
+  if (value.fulfilmentType === "delivery" && (
+    !value.deliveryAddressLine1 || !value.deliveryCity || !value.deliveryState || !value.deliveryPostalCode
+  )) {
+    context.addIssue({ code: "custom", path: ["deliveryAddressLine1"], message: "Complete street, city, state and six-digit PIN code are required for delivery." });
   }
-  if (value.fulfilmentType === "studio" && value.deliveryAddress?.trim()) {
-    context.addIssue({ code: "custom", path: ["deliveryAddress"], message: "Address is only valid for delivery." });
+  if (value.fulfilmentType === "studio" && addressFields.some(field => Boolean(field?.trim()))) {
+    context.addIssue({ code: "custom", path: ["deliveryAddressLine1"], message: "Delivery address fields are only valid for home delivery." });
   }
 });
 
@@ -64,7 +77,7 @@ export async function GET() {
       status: 401, headers: { "Cache-Control": "no-store" },
     });
     const query = new URLSearchParams({
-      select: "id,reference,created_at,updated_at,order_type,items,subtotal,discount,total,currency,fulfilment_type,delivery_address,customer_notes,order_status,payment_status,delivery_status,courier_name,tracking_reference,tracking_url,dispatched_at,delivered_at,order_status_events(id,status,event_type,created_at,read_at)",
+      select: "id,reference,created_at,updated_at,order_type,items,subtotal,discount,total,currency,fulfilment_type,delivery_address,delivery_address_line1,delivery_address_line2,delivery_city,delivery_state,delivery_postal_code,delivery_country,customer_notes,order_status,payment_status,delivery_status,courier_name,tracking_reference,tracking_url,dispatched_at,delivered_at,order_status_events(id,status,event_type,created_at,read_at)",
       customer_user_id: "eq." + session.user.id,
       order: "created_at.desc",
       "order_status_events.order": "created_at.asc",
@@ -152,7 +165,20 @@ export async function POST(request: NextRequest) {
       total: subtotal,
       currency: "INR",
       fulfilment_type: parsed.data.fulfilmentType,
-      delivery_address: parsed.data.deliveryAddress?.trim() ?? "",
+      delivery_address_line1: parsed.data.deliveryAddressLine1?.trim() ?? "",
+      delivery_address_line2: parsed.data.deliveryAddressLine2?.trim() ?? "",
+      delivery_city: parsed.data.deliveryCity?.trim() ?? "",
+      delivery_state: parsed.data.deliveryState?.trim() ?? "",
+      delivery_postal_code: parsed.data.deliveryPostalCode ?? "",
+      delivery_country: "India",
+      delivery_address: parsed.data.fulfilmentType === "delivery"
+        ? [
+          parsed.data.deliveryAddressLine1?.trim(),
+          parsed.data.deliveryAddressLine2?.trim(),
+          [parsed.data.deliveryCity?.trim(), parsed.data.deliveryState?.trim(), parsed.data.deliveryPostalCode].filter(Boolean).join(", "),
+          "India",
+        ].filter(Boolean).join(", ")
+        : "",
       customer_notes: parsed.data.customerNotes ?? "",
       order_status: "New",
       payment_status: "Not Started",

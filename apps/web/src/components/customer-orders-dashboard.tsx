@@ -30,6 +30,12 @@ type CustomerOrder = {
   total: number;
   currency: string;
   fulfilment_type: string;
+  delivery_address_line1?: string;
+  delivery_address_line2?: string;
+  delivery_city?: string;
+  delivery_state?: string;
+  delivery_postal_code?: string;
+  delivery_country?: string;
   order_status: string;
   payment_status: string;
   delivery_status?: "not_applicable" | "pending" | "dispatched" | "delivered";
@@ -216,6 +222,9 @@ export function CustomerOrdersDashboard() {
                   <span>{order.fulfilment_type === "delivery" ? "Home delivery" : "Studio pickup"}</span>
                   <strong>{money(order.total, order.currency)}</strong>
                 </div>
+                {order.fulfilment_type==="delivery"&&order.delivery_address_line1&&(
+                  <p className={styles.note}>Delivery address: {[order.delivery_address_line1,order.delivery_address_line2,order.delivery_city,order.delivery_state,order.delivery_postal_code,order.delivery_country].filter(Boolean).join(", ")}</p>
+                )}
                 <p>Payment: {order.payment_status}. No online payment is collected in this workflow.</p>
                 {order.fulfilment_type==="delivery"&&(
                   <section className={styles.deliveryTracking} aria-label={"Delivery tracking for "+order.reference}>
