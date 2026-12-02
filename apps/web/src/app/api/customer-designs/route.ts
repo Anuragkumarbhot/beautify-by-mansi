@@ -85,3 +85,25 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "CUSTOMER_DESIGN_WRITE_FAILED" }, { status: 503 });
   }
 }
+
+
+/** Deletes only the authenticated customer's cloud gallery row. */
+export async function DELETE() {
+  const session = await getCustomerSession();
+  if (!session) return NextResponse.json({ error: "CUSTOMER_AUTH_REQUIRED" }, { status: 401 });
+
+  try {
+    await supabaseRestAsUser<unknown>(
+      "/rest/v1/customer_nail_design_collections?user_id=eq." +
+        encodeURIComponent(session.user.id),
+      session.accessToken,
+      { method: "DELETE", headers: { Prefer: "return=minimal" } }
+    );
+    return withRefreshedCookies(
+      NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } }),
+      session
+    );
+  } catch {
+    return NextResponse.json({ error: "CUSTOMER_DESIGN_DELETE_FAILED" }, { status: 503 });
+  }
+}

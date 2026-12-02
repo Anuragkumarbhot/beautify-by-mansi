@@ -56,3 +56,17 @@ The verification callback accepts only the `email`, `signup` and `recovery` OTP 
 The virtual-store account panel now includes **Forgot password?**. The API returns a generic recovery response to avoid revealing whether an email address has an account. The new password is updated only after the server verifies the customer's session through Supabase Auth.
 
 After editing the email templates, test a real sign-up confirmation and password recovery using two test accounts before enabling customer access publicly. The app code cannot change the email templates or the Auth Site URL by itself.
+
+
+## 5. Customer account dashboard — Milestone 17
+
+The `/account` page now shows the signed-in customer's email, account ID preview and editable display name. The display name is stored in Supabase Auth user metadata (`full_name`); the email address is read-only in this dashboard.
+
+The account dashboard loads the local browser gallery and, when available, the authenticated cloud gallery separately. It supports:
+- JSON export containing the account display details and both available design collections.
+- CSV export of saved designs, including their source (device or cloud), product ID, saved date and customization summary.
+- Clearing the local device gallery without affecting the cloud collection.
+- Deleting the cloud design collection through a verified customer session and the existing owner-only RLS policy.
+- Signing out of the account.
+
+Privacy controls deliberately delete only nail-design gallery records. They do not delete the customer's Supabase Auth account, orders, bookings or other business records. Account closure and full record-erasure workflows are not implemented by this milestone.

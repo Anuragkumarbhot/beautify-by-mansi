@@ -12,16 +12,21 @@ import { supabaseAuthUser } from "@/lib/supabase-rest";
 import { cookies } from "next/headers";
 
 const actionSchema = z.object({
-  action: z.enum(["sign_in", "sign_up", "sign_out", "request_recovery", "update_password"]),
+  action: z.enum(["sign_in", "sign_up", "sign_out", "request_recovery", "update_password", "update_profile"]),
   email: z.string().trim().email().max(254).optional(),
   password: z.string().min(6).max(72).optional(),
+  displayName: z.string().trim().min(1).max(80).optional(),
 }).strict();
 
 export async function GET() {
   try {
     const session = await getCustomerSession();
+    const fullName = session?.user.user_metadata &&
+      typeof session.user.user_metadata.full_name === "string"
+      ? session.user.user_metadata.full_name
+      : "";
     const response = NextResponse.json({
-      user: session ? { id: session.user.id, email: session.user.email } : null,
+      user: session ? { id: session.user.id, email: session.user.email, fullName } : null,
     }, { headers: { "Cache-Control": "no-store" } });
     if (session?.refreshedSession) applyCustomerSessionCookies(response, session.refreshedSession);
     return response;
@@ -56,6 +61,36 @@ export async function POST(request: Request) {
       }, { headers: { "Cache-Control": "no-store" } });
     } catch {
       return NextResponse.json({ error: "RECOVERY_REQUEST_FAILED" }, { status: 400 });
+    }
+  }
+
+  if (parsed.data.action === "update_profile") {
+    if (!parsed.data.displayName) {
+      return NextResponse.json({ error: "DISPLAY_NAME_REQUIRED" }, { status: 400 });
+    }
+    const session = await getCustomerSession();
+    if (!session) {
+      return NextResponse.json({ error: "CUSTOMER_AUTH_REQUIRED" }, { status: 401 });
+    }
+    try {
+      const updated = await customerAuthUpdateUser<{
+        email?: string;
+        user_metadata?: Record<string, unknown>;
+      }>(session.accessToken, { data: { full_name: parsed.data.displayName } });
+      const response = NextResponse.json({
+        ok: true,
+        user: {
+          id: session.user.id,
+          email: updated.email ?? session.user.email,
+          fullName: typeof updated.user_metadata?.full_name === "string"
+            ? updated.user_metadata.full_name
+            : parsed.data.displayName,
+        },
+      }, { headers: { "Cache-Control": "no-store" } });
+      if (session.refreshedSession) applyCustomerSessionCookies(response, session.refreshedSession);
+      return response;
+    } catch {
+      return NextResponse.json({ error: "PROFILE_UPDATE_FAILED" }, { status: 400 });
     }
   }
 

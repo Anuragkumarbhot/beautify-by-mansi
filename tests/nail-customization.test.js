@@ -326,3 +326,39 @@ test("cloud sync setup guide documents the required Supabase confirmation and re
   assert.match(guide, /\.TokenHash/);
   assert.match(guide, /HttpOnly/);
 });
+
+
+test("customer account API supports verified profile updates using user metadata", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/customer-account/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /update_profile/);
+  assert.match(route, /customerAuthUpdateUser/);
+  assert.match(route, /data: \{ full_name: parsed\.data\.displayName \}/);
+  assert.match(route, /getCustomerSession\(\)/);
+});
+
+test("customer cloud-design API deletes only the signed-in user's collection", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/customer-designs/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /export async function DELETE/);
+  assert.match(route, /getCustomerSession\(\)/);
+  assert.match(route, /session\.user\.id/);
+  assert.match(route, /supabaseRestAsUser/);
+  assert.doesNotMatch(route, /SUPABASE_SERVICE_ROLE_KEY/);
+});
+
+test("customer dashboard includes export and distinct local/cloud privacy controls", async () => {
+  const component = await readFile(
+    new URL("../apps/web/src/components/customer-account-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  assert.match(component, /Export account data \(JSON\)/);
+  assert.match(component, /Export saved designs \(CSV\)/);
+  assert.match(component, /Clear device gallery/);
+  assert.match(component, /Delete cloud gallery/);
+  assert.match(component, /does not close your Supabase account/);
+});

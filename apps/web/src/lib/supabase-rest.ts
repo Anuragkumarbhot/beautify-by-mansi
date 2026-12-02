@@ -12,6 +12,7 @@ type SupabaseError = {
 export type SupabaseAuthUser = {
   id: string;
   email?: string;
+  user_metadata?: Record<string, unknown>;
 };
 
 function getPublicSupabaseConfig() {
