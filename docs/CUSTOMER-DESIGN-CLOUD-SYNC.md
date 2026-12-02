@@ -219,3 +219,14 @@ Migration: `supabase/migrations/018_shiprocket_shipment_preparation.sql`.
 - The staff order queue can run this check and displays missing information without sending recipient data to the browser beyond the already manager-visible order record.
 - A ready result means only **ready for manual booking in Shiprocket**. The endpoint performs no outbound request and cannot create a label, AWB or pickup.
 - API booking is explicitly disabled. Provider endpoints, authentication contract, webhook signature verification and label/manifest responses must be verified against Shiprocket's current API documentation before a live adapter is implemented.
+
+
+## 14. Provider-neutral shipping adapter boundary — Milestone 26
+
+- Adds a provider-neutral TypeScript contract for a future carrier adapter and a gateway that accepts an adapter only through explicit dependency injection.
+- The booking input requires the order reference, a stable idempotency key, structured Indian destination details and actual packed parcel measurements.
+- The gateway validates the input before invoking an adapter and normalizes its result to provider shipment ID plus optional tracking and label references. Any returned tracking or label URL must use HTTPS.
+- If no adapter is injected, the gateway fails closed with `SHIPPING_INTEGRATION_DISABLED`. It does not select a provider from environment variables or activate a mock implementation in production.
+- Tests use an in-memory fake adapter only. They cover the disabled state, input validation, idempotency-key forwarding, response normalization and rejection of non-HTTPS links.
+- This is an integration boundary, not a Shiprocket integration. It contains no carrier endpoint, credentials, live HTTP client, webhook handler, label download or shipment booking route. It does not alter orders or delivery status.
+- Implementing a live Shiprocket adapter remains gated on confirming the current official API contract, supported idempotency behavior, authentication, shipment creation response, tracking and label flow, and webhook verification requirements. Until then, manual booking remains the only supported workflow.
