@@ -2,7 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { enforcePublicRateLimit, readLimitedJsonBody } from "@/lib/public-api-security";
-import { isSupabaseNotConfigured, supabaseRestAsServiceRole } from "@/lib/supabase-rest";
+import { isSupabaseNotConfigured, supabaseRestAsServiceRole, supabaseRestAsUser } from "@/lib/supabase-rest";
+import { applyCustomerSessionCookies, getCustomerSession } from "@/lib/customer-session";
 
 const MAX_BOOKING_BODY_BYTES = 16 * 1024;
 
@@ -142,28 +143,32 @@ export async function POST(request: NextRequest) {
   const booking = parsed.data;
 
   try {
-    const rows = await supabaseRestAsServiceRole<CreatedBooking[]>(
-      "/rest/v1/rpc/create_appointment_booking",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          p_idempotency_key: booking.idempotencyKey,
-          p_service_ids: booking.serviceIds,
-          p_starts_at: booking.startsAt,
-          p_location_type: booking.locationType,
-          p_customer_name: booking.customerName,
-          p_customer_phone: booking.customerPhone,
-          p_customer_email: booking.customerEmail ?? "",
-          p_event_type: booking.eventType,
-          p_customer_notes: booking.customerNotes ?? "",
-          p_address_line1: booking.addressLine1 ?? null,
-          p_address_line2: booking.addressLine2 ?? null,
-          p_locality: booking.locality ?? null,
-          p_postal_code: booking.postalCode ?? null,
-        }),
-      }
-    );
-
+    const customerSession = await getCustomerSession();
+    const rpcBody = {
+      p_idempotency_key: booking.idempotencyKey,
+      p_service_ids: booking.serviceIds,
+      p_starts_at: booking.startsAt,
+      p_location_type: booking.locationType,
+      p_customer_name: booking.customerName,
+      p_customer_phone: booking.customerPhone,
+      p_customer_email: booking.customerEmail ?? "",
+      p_event_type: booking.eventType,
+      p_customer_notes: booking.customerNotes ?? "",
+      p_address_line1: booking.addressLine1 ?? null,
+      p_address_line2: booking.addressLine2 ?? null,
+      p_locality: booking.locality ?? null,
+      p_postal_code: booking.postalCode ?? null,
+    };
+    const rows = customerSession
+      ? await supabaseRestAsUser<CreatedBooking[]>(
+          "/rest/v1/rpc/create_appointment_booking",
+          customerSession.accessToken,
+          { method: "POST", body: JSON.stringify(rpcBody) }
+        )
+      : await supabaseRestAsServiceRole<CreatedBooking[]>(
+          "/rest/v1/rpc/create_appointment_booking",
+          { method: "POST", body: JSON.stringify(rpcBody) }
+        );
     const created = Array.isArray(rows) ? rows[0] : undefined;
     if (!created) {
       return NextResponse.json(
@@ -214,6 +219,10 @@ export async function POST(request: NextRequest) {
         headers: { "Cache-Control": "no-store" },
       }
     );
+
+    if (customerSession?.refreshedSession) {
+      applyCustomerSessionCookies(response, customerSession.refreshedSession);
+    }
 
     response.cookies.set({
       name: "bbm_guest_booking",
