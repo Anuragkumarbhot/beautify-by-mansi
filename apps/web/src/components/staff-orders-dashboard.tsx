@@ -238,6 +238,7 @@ export function StaffOrdersDashboard() {
                 {order.customer_notes&&<p className={styles.note}>Customer note: {order.customer_notes}</p>}
                 <p className={styles.note}>Payment: {order.payment_status} · No online payment is collected.</p>
                 {order.fulfilment_type==="delivery"&&(
+                  <>
                   <form className={styles.deliveryForm} onSubmit={event=>void updateDelivery(order,event)}>
                     <h3>DELIVERY TRACKING</h3>
                     <label>Delivery status
@@ -278,6 +279,7 @@ export function StaffOrdersDashboard() {
                     <button type="submit" disabled={savingId===order.id}>{savingId===order.id?"Saving…":"Save package details"}</button>
                     <p className={styles.note}>Measure the fully packed parcel, not the nail product alone. Record actual packed weight and outer dimensions before booking in Shiprocket.</p>
                   </form>
+                  </>
                 )}
                 {nextStatuses[order.order_status]?.length?(
                   <div className={styles.actions}>
