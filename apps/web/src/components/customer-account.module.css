@@ -63,3 +63,9 @@
 .unreadEvent>div{padding:8px 10px;margin:-8px -10px 0 0;border-left:2px solid #b98982;background:#fff6f1}
 .unreadLabel{display:inline-flex;margin-left:8px;padding:2px 5px;background:#f1e2dc;color:#895d5e;font-size:8px;letter-spacing:.1em;vertical-align:middle}
 @media(max-width:420px){.notificationBar{align-items:flex-start;flex-direction:column}.notificationBar button{width:100%}}
+
+.deliveryTracking{margin-top:15px;padding:13px 15px;border:1px solid #e5d6ce;background:#fff6f1}
+.deliveryTracking h3{margin:0 0 8px;color:#9a746e;font-size:9px;font-weight:700;letter-spacing:.16em}
+.deliveryTracking p{margin:4px 0;color:#806d68;font-size:10px;line-height:1.6}
+.deliveryTracking p strong{color:#603b4b}
+.deliveryTracking a{display:inline-block;margin-top:8px;color:#70485a;font-size:10px;text-decoration:underline;text-underline-offset:3px}

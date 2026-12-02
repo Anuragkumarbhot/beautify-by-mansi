@@ -27,6 +27,12 @@ type StaffOrder = {
   customer_notes: string;
   order_status: string;
   payment_status: string;
+  delivery_status: "not_applicable" | "pending" | "dispatched" | "delivered";
+  courier_name: string;
+  tracking_reference: string;
+  tracking_url: string;
+  dispatched_at: string | null;
+  delivered_at: string | null;
 };
 
 const filters = ["all", "New", "Contacted", "Confirmed", "In Progress", "Ready", "Completed", "Cancelled"];
@@ -102,6 +108,33 @@ export function StaffOrdersDashboard() {
     await staffSignOut();setToken(null);setOrders([]);setNotice("");setError("");
   }
 
+  async function updateDelivery(order:StaffOrder,event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if(!token)return;
+    const form=new FormData(event.currentTarget);
+    const payload={
+      deliveryStatus:String(form.get("deliveryStatus")??"pending"),
+      courierName:String(form.get("courierName")??"").trim(),
+      trackingReference:String(form.get("trackingReference")??"").trim(),
+      trackingUrl:String(form.get("trackingUrl")??"").trim(),
+    };
+    setSavingId(order.id);setError("");setNotice("");
+    try {
+      const response=await fetch("/api/staff/orders/"+order.id+"/tracking",{
+        method:"PATCH",
+        headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        body:JSON.stringify(payload)
+      });
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error==="COURIER_AND_TRACKING_REFERENCE_REQUIRED"
+        ?"Enter the courier and tracking reference before dispatch."
+        :result.error||"Delivery tracking update failed.");
+      setNotice(order.reference+" delivery details saved.");
+      await loadOrders(token);
+    } catch(e) {setError(e instanceof Error?e.message:"Delivery tracking update failed.");}
+    finally {setSavingId("");}
+  }
+
   async function updateStatus(order:StaffOrder,nextStatus:string) {
     if(!token)return;
     if(nextStatus==="Cancelled"&&!window.confirm("Cancel order "+order.reference+"?"))return;
@@ -167,6 +200,31 @@ export function StaffOrdersDashboard() {
                 <p>{order.fulfilment_type==="delivery"?"Delivery: "+order.delivery_address:"Studio pickup"} · <strong>{money(order.total,order.currency)}</strong></p>
                 {order.customer_notes&&<p className={styles.note}>Customer note: {order.customer_notes}</p>}
                 <p className={styles.note}>Payment: {order.payment_status} · No online payment is collected.</p>
+                {order.fulfilment_type==="delivery"&&(
+                  <form className={styles.deliveryForm} onSubmit={event=>void updateDelivery(order,event)}>
+                    <h3>DELIVERY TRACKING</h3>
+                    <label>Delivery status
+                      <select name="deliveryStatus" defaultValue={order.delivery_status==="not_applicable"?"pending":order.delivery_status} disabled={order.delivery_status==="delivered"}>
+                        {order.delivery_status==="pending"?<><option value="pending">Pending dispatch</option><option value="dispatched">Dispatched</option></>:null}
+                        {order.delivery_status==="dispatched"?<><option value="dispatched">Dispatched</option><option value="delivered">Delivered</option></>:null}
+                        {order.delivery_status==="delivered"?<option value="delivered">Delivered</option>:null}
+                      </select>
+                    </label>
+                    <label>Courier / delivery partner
+                      <input name="courierName" maxLength={80} defaultValue={order.courier_name??""} disabled={order.delivery_status==="delivered"} placeholder="e.g. India Post"/>
+                    </label>
+                    <label>Tracking reference
+                      <input name="trackingReference" maxLength={120} defaultValue={order.tracking_reference??""} disabled={order.delivery_status==="delivered"} placeholder="AWB / tracking number"/>
+                    </label>
+                    <label>Tracking link (HTTPS)
+                      <input name="trackingUrl" type="url" maxLength={500} defaultValue={order.tracking_url??""} disabled={order.delivery_status==="delivered"} placeholder="https://…"/>
+                    </label>
+                    <button type="submit" disabled={savingId===order.id||order.delivery_status==="delivered"}>
+                      {savingId===order.id?"Saving…":order.delivery_status==="delivered"?"Delivery completed":"Save delivery details"}
+                    </button>
+                    <p className={styles.note}>Mark as dispatched only after the parcel has been handed to the courier. Delivery cannot be reverted once completed.</p>
+                  </form>
+                )}
                 {nextStatuses[order.order_status]?.length?(
                   <div className={styles.actions}>
                     {nextStatuses[order.order_status].map(next=><button key={next} type="button" disabled={savingId===order.id} className={next==="Cancelled"?styles.danger:""} onClick={()=>void updateStatus(order,next)}>{savingId===order.id?"Saving…":next}</button>)}

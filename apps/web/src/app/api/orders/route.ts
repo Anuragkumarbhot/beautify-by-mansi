@@ -64,7 +64,7 @@ export async function GET() {
       status: 401, headers: { "Cache-Control": "no-store" },
     });
     const query = new URLSearchParams({
-      select: "id,reference,created_at,updated_at,order_type,items,subtotal,discount,total,currency,fulfilment_type,delivery_address,customer_notes,order_status,payment_status,order_status_events(id,status,event_type,created_at,read_at)",
+      select: "id,reference,created_at,updated_at,order_type,items,subtotal,discount,total,currency,fulfilment_type,delivery_address,customer_notes,order_status,payment_status,delivery_status,courier_name,tracking_reference,tracking_url,dispatched_at,delivered_at,order_status_events(id,status,event_type,created_at,read_at)",
       customer_user_id: "eq." + session.user.id,
       order: "created_at.desc",
       "order_status_events.order": "created_at.asc",

@@ -595,3 +595,57 @@ test("customer orders show unread update count and mark-read action", async () =
   assert.match(component, /styles\.unreadEvent/);
   assert.match(component, /fetch\("\/api\/orders\/notifications"/);
 });
+
+test("migration 017 adds delivery tracking fields and keeps delivery state separate from order payment", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/017_order_delivery_tracking.sql", import.meta.url),
+    "utf8"
+  );
+  assert.match(migration, /add column if not exists delivery_status/i);
+  assert.match(migration, /courier_name/);
+  assert.match(migration, /tracking_reference/);
+  assert.match(migration, /tracking_url/);
+  assert.match(migration, /dispatched_at/);
+  assert.match(migration, /delivered_at/);
+  assert.match(migration, /delivery_status in \('not_applicable','pending','dispatched','delivered'\)/);
+});
+
+test("delivery tracking API is manager-only, delivery-only and forward-only", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/staff/orders/[id]/tracking/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /requireAppointmentManager/);
+  assert.match(route, /fulfilment_type !== "delivery"/);
+  assert.match(route, /deliveryStatus/);
+  assert.match(route, /current\.delivery_status === "delivered"/);
+  assert.match(route, /DELIVERY_TRANSITION_NOT_ALLOWED/);
+  assert.match(route, /COURIER_AND_TRACKING_REFERENCE_REQUIRED/);
+  assert.match(route, /https:/);
+  assert.match(route, /delivery_status=eq/);
+});
+
+test("customer and staff order queues expose delivery status and tracking details", async () => {
+  const customerApi = await readFile(
+    new URL("../apps/web/src/app/api/orders/route.ts", import.meta.url),
+    "utf8"
+  );
+  const staffApi = await readFile(
+    new URL("../apps/web/src/app/api/staff/orders/route.ts", import.meta.url),
+    "utf8"
+  );
+  const customerUi = await readFile(
+    new URL("../apps/web/src/components/customer-orders-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  const staffUi = await readFile(
+    new URL("../apps/web/src/components/staff-orders-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  assert.match(customerApi, /delivery_status,courier_name,tracking_reference,tracking_url,dispatched_at,delivered_at/);
+  assert.match(staffApi, /delivery_status,courier_name,tracking_reference,tracking_url,dispatched_at,delivered_at/);
+  assert.match(customerUi, /DELIVERY TRACKING/);
+  assert.match(customerUi, /Track parcel with courier/);
+  assert.match(staffUi, /Save delivery details/);
+  assert.match(staffUi, /\/tracking/);
+});

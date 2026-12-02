@@ -32,6 +32,12 @@ type CustomerOrder = {
   fulfilment_type: string;
   order_status: string;
   payment_status: string;
+  delivery_status?: "not_applicable" | "pending" | "dispatched" | "delivered";
+  courier_name?: string;
+  tracking_reference?: string;
+  tracking_url?: string;
+  dispatched_at?: string | null;
+  delivered_at?: string | null;
   order_status_events?: OrderStatusEvent[];
 };
 
@@ -211,6 +217,20 @@ export function CustomerOrdersDashboard() {
                   <strong>{money(order.total, order.currency)}</strong>
                 </div>
                 <p>Payment: {order.payment_status}. No online payment is collected in this workflow.</p>
+                {order.fulfilment_type==="delivery"&&(
+                  <section className={styles.deliveryTracking} aria-label={"Delivery tracking for "+order.reference}>
+                    <h3>DELIVERY TRACKING</h3>
+                    <p>Status: <strong>{order.delivery_status==="delivered"?"Delivered":order.delivery_status==="dispatched"?"Dispatched":"Awaiting dispatch"}</strong></p>
+                    {order.courier_name&&<p>Courier: {order.courier_name}</p>}
+                    {order.tracking_reference&&<p>Tracking reference: <strong>{order.tracking_reference}</strong></p>}
+                    {order.dispatched_at&&<p>Dispatched: {formatDate(order.dispatched_at)}</p>}
+                    {order.delivered_at&&<p>Delivered: {formatDate(order.delivered_at)}</p>}
+                    {order.tracking_url&&/^https:\/\//i.test(order.tracking_url)&&(
+                      <a href={order.tracking_url} target="_blank" rel="noopener noreferrer">Track parcel with courier ↗</a>
+                    )}
+                    {order.delivery_status!=="delivered"&&<p className={styles.note}>Courier updates depend on the tracking reference supplied by the studio.</p>}
+                  </section>
+                )}
                 <section className={styles.orderTimeline} aria-label={"Order updates for " + order.reference}>
                   <h3>ORDER UPDATES</h3>
                   {events.length === 0 ? (

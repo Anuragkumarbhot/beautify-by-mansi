@@ -146,3 +146,21 @@ Migration: `supabase/migrations/016_customer_order_notification_read_state.sql`.
 - Migration 016 is committed but has not been applied to a live Supabase project.
 - Apply migration 016 after migration 015 in the exact V2 Supabase project. Until then, unread counters and the mark-read action cannot operate against the live database.
 - This is an in-account read-state feature only. It does not send email, WhatsApp, SMS or push messages.
+
+
+## 10. Delivery fulfilment tracking — Milestone 22
+
+Migration: `supabase/migrations/017_order_delivery_tracking.sql`.
+
+- Adds a delivery-only state separate from the order workflow and payment status: Pending dispatch → Dispatched → Delivered.
+- Stores courier name, tracking reference, optional HTTPS tracking URL, dispatch timestamp and delivery timestamp.
+- Existing delivery orders are initialized to Pending dispatch; studio-pickup orders are marked not applicable.
+- Active studio owners/managers can record courier details and advance delivery state from `/staff/orders`. Dispatch requires a courier name and tracking reference. Delivered is terminal.
+- Customers can see delivery status, courier, tracking reference and recorded timestamps in `/account/orders`; the external tracking link is displayed only when it uses HTTPS.
+- The tracking endpoint is manager-only, restricted to delivery orders and uses a conditional update to prevent concurrent stale status changes.
+
+### Milestone 22 deployment boundary
+
+- Migration 017 is committed but has not been applied to a live Supabase project. Apply it after migration 016 in the exact V2 Supabase project.
+- No carrier API, live parcel-location feed, courier webhook or customer email/WhatsApp/SMS delivery is integrated. The tracking link and reference are manually supplied by studio staff.
+- Payment status and the existing order-status transition workflow are unchanged.
