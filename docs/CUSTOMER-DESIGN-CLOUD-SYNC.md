@@ -70,3 +70,20 @@ The account dashboard loads the local browser gallery and, when available, the a
 - Signing out of the account.
 
 Privacy controls deliberately delete only nail-design gallery records. They do not delete the customer's Supabase Auth account, orders, bookings or other business records. Account closure and full record-erasure workflows are not implemented by this milestone.
+
+
+## 6. Customer activity center — Milestone 18
+
+The `/account/activity` page displays appointment records that the signed-in account is authorized to read. The query uses the authenticated customer's verified JWT and the existing owner-only appointment RLS policy; it does not search bookings by email address or phone number.
+
+When an appointment is created while the customer is signed in, the booking API now calls `create_appointment_booking` with that customer's JWT. The database function derives `customer_user_id` from `auth.uid()`, linking the booking to the account. Guest booking creation continues to use the server-side service-role path and the existing private guest-management cookie.
+
+A guest appointment may also appear separately when its private management cookie is available in the same browser. The existing guest booking manage route remains the only cancellation control in this milestone; older account-linked appointments display their recorded status without a new cancellation action.
+
+The activity center separates upcoming confirmed appointments from past or inactive appointments and displays service snapshots, appointment time, location type and status.
+
+### Known order and notification boundaries
+
+The current press-on cart creates a WhatsApp enquiry and does not insert a row into `public.orders`. Therefore there is no honest customer order history to display yet. The activity center explicitly explains this limitation rather than reading admin-only order data or attempting unsafe email-based matching.
+
+The page displays the current recorded appointment status as an in-app activity update. Email, SMS and push notification delivery are not configured by this milestone.

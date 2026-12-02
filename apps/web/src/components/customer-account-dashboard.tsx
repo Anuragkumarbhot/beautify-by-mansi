@@ -267,6 +267,7 @@ export function CustomerAccountDashboard() {
           </div>
           {!cloudAvailable && <p className={styles.note}>Cloud collection is currently unavailable. The device collection can still be exported.</p>}
           <Link className={styles.textLink} href="/virtual-store">Open the design studio ↗</Link>
+          <Link className={styles.textLink} href="/account/activity">View appointment activity ↗</Link>
         </section>
       </div>
 

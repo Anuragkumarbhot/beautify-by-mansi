@@ -362,3 +362,47 @@ test("customer dashboard includes export and distinct local/cloud privacy contro
   assert.match(component, /Delete cloud gallery/);
   assert.match(component, /do not close your Supabase account/);
 });
+
+
+test("customer activity API returns only appointments allowed by the verified customer JWT", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/customer-activity/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /getCustomerSession\(\)/);
+  assert.match(route, /customer_user_id/);
+  assert.match(route, /session\.user\.id/);
+  assert.match(route, /supabaseRestAsUser/);
+  assert.match(route, /Cache-Control.*no-store/);
+  assert.doesNotMatch(route, /supabaseRestAsServiceRole|SUPABASE_SERVICE_ROLE_KEY/);
+});
+
+test("authenticated appointment creation passes the customer JWT so the booking is linked to auth.uid", async () => {
+  const route = await readFile(
+    new URL("../apps/web/src/app/api/bookings/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(route, /getCustomerSession\(\)/);
+  assert.match(route, /supabaseRestAsUser<CreatedBooking\[]>/);
+  assert.match(route, /customerSession\.accessToken/);
+  assert.match(route, /supabaseRestAsServiceRole<CreatedBooking\[]>/);
+});
+
+test("customer activity page accurately discloses unavailable order records and external notifications", async () => {
+  const component = await readFile(
+    new URL("../apps/web/src/components/customer-activity-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  assert.match(component, /does not create website order records/);
+  assert.match(component, /Email and push notifications are not configured/);
+  assert.match(component, /Appointment history/);
+  assert.match(component, /status/);
+});
+
+test("account activity route is discoverable from customer dashboard", async () => {
+  const component = await readFile(
+    new URL("../apps/web/src/components/customer-account-dashboard.tsx", import.meta.url),
+    "utf8"
+  );
+  assert.match(component, /\/account\/activity/);
+});
