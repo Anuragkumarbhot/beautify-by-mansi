@@ -1,5 +1,5 @@
 -- Beautify by Mansi V2 staging smoke checks.
--- Run only against the isolated STAGING database after migrations 007-012.
+-- Run only against the isolated STAGING database after migrations 007-018.
 -- This file contains SELECT diagnostics only; it performs no data changes.
 
 -- 1. Required V2 objects. Every returned relation should be non-null.
@@ -11,7 +11,10 @@ select
   to_regclass('public.appointment_bookings') as bookings,
   to_regclass('public.appointment_booking_resources') as booking_resources,
   to_regclass('public.appointment_guest_sessions') as guest_sessions,
-  to_regclass('public.api_rate_limit_buckets') as rate_limit_buckets;
+  to_regclass('public.api_rate_limit_buckets') as rate_limit_buckets,
+  to_regclass('public.customer_nail_design_collections') as customer_nail_design_collections,
+  to_regclass('public.orders') as customer_orders,
+  to_regclass('public.order_status_events') as order_status_events;
 
 -- 2. RLS should be enabled on appointment tables, guest sessions and rate buckets.
 select
@@ -25,6 +28,7 @@ where n.nspname = 'public'
   and (
     c.relname like 'appointment_%'
     or c.relname = 'api_rate_limit_buckets'
+    or c.relname in ('customer_nail_design_collections', 'orders', 'order_status_events')
   )
   and c.relkind in ('r', 'p')
 order by c.relname;
@@ -95,3 +99,26 @@ select
 -- * Direct browser-role SELECT booleans on private storage are false.
 -- * The migration deliberately revokes direct table privileges from service_role
 --   as well; security-definer RPCs own access to those tables.
+
+
+-- 7. Customer collection/order tables must exist, use RLS and expose only
+-- the intended authenticated owner-facing reads.
+select
+  has_table_privilege('anon', to_regclass('public.customer_nail_design_collections'), 'SELECT') as anon_can_read_design_collections,
+  has_table_privilege('authenticated', to_regclass('public.customer_nail_design_collections'), 'SELECT') as authenticated_can_read_design_collections,
+  has_table_privilege('anon', to_regclass('public.orders'), 'SELECT') as anon_can_read_orders,
+  has_table_privilege('authenticated', to_regclass('public.orders'), 'SELECT') as authenticated_can_read_orders,
+  has_table_privilege('anon', to_regclass('public.order_status_events'), 'SELECT') as anon_can_read_order_status_events,
+  has_table_privilege('authenticated', to_regclass('public.order_status_events'), 'SELECT') as authenticated_can_read_order_status_events;
+
+-- 8. Customer-order rate limiting must be included in the private limiter.
+select
+  pg_get_functiondef(to_regprocedure('public.consume_api_rate_limit(inet,text,integer,integer)'))
+    like '%customer_order_create%' as customer_order_rate_limit_scope_present;
+
+-- Expected additions after migrations 013–018:
+-- * customer_nail_design_collections, orders and order_status_events exist.
+-- * RLS is enabled on all three relations.
+-- * Anonymous SELECT is false; authenticated SELECT is granted and constrained
+--   by the owner-scoped RLS policies from migrations 013–015.
+-- * customer_order_create is accepted by the private server-only rate limiter.

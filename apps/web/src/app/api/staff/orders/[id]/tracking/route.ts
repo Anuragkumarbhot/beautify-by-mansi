@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isManagerResponse, requireAppointmentManager } from "@/lib/staff-api";
 import { supabaseRestAsServiceRole } from "@/lib/supabase-rest";
+import { getShipmentDataBlockers, type ShipmentReadinessData } from "@/lib/shipping/readiness";
 
 const idSchema = z.string().uuid();
 const schema = z.object({
   deliveryStatus: z.enum(["pending", "dispatched", "delivered"]),
-  courierName: z.string().trim().max(80).optional().default(""),
-  trackingReference: z.string().trim().max(120).optional().default(""),
-  trackingUrl: z.string().trim().max(500).optional().default("")
+  courierName: z.string().trim().max(80).optional(),
+  trackingReference: z.string().trim().max(120).optional(),
+  trackingUrl: z.string().trim().max(500).optional()
     .refine(value => {
       if (!value) return true;
       try { return new URL(value).protocol === "https:"; } catch { return false; }
@@ -35,14 +36,22 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
 
   const filter = "/rest/v1/orders?id=eq." + encodeURIComponent(id);
   try {
-    const existing = await supabaseRestAsServiceRole<Array<{
-      fulfilment_type: string;
-      delivery_status: DeliveryStatus;
-      dispatched_at: string | null;
-    }>>(filter + "&select=fulfilment_type,delivery_status,dispatched_at");
+    const existing = await supabaseRestAsServiceRole<Array<
+      ShipmentReadinessData & {
+        order_status: string;
+        delivery_status: DeliveryStatus;
+        courier_name: string;
+        tracking_reference: string;
+        tracking_url: string;
+        dispatched_at: string | null;
+      }
+    >>(filter + "&select=fulfilment_type,order_status,delivery_status,customer_name,customer_phone,delivery_address_line1,delivery_city,delivery_state,delivery_postal_code,delivery_country,parcel_weight_grams,parcel_length_cm,parcel_width_cm,parcel_height_cm,courier_name,tracking_reference,tracking_url,dispatched_at");
     if (!existing[0]) return NextResponse.json({ error: "ORDER_NOT_FOUND" }, { status: 404 });
     const current = existing[0];
 
+    if (current.order_status === "Cancelled") {
+      return NextResponse.json({ error: "CANCELLED_ORDER_CANNOT_BE_DISPATCHED" }, { status: 409 });
+    }
     if (current.fulfilment_type !== "delivery" || current.delivery_status === "not_applicable") {
       return NextResponse.json({ error: "DELIVERY_TRACKING_NOT_APPLICABLE" }, { status: 409 });
     }
@@ -55,17 +64,27 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     if (current.delivery_status === "dispatched" && parsed.data.deliveryStatus === "pending") {
       return NextResponse.json({ error: "DELIVERY_TRANSITION_NOT_ALLOWED" }, { status: 409 });
     }
-    if (parsed.data.deliveryStatus === "dispatched" &&
-      (!parsed.data.courierName || !parsed.data.trackingReference)) {
+    const courierName = parsed.data.courierName?.trim() || current.courier_name.trim();
+    const trackingReference = parsed.data.trackingReference?.trim() || current.tracking_reference.trim();
+    const trackingUrl = parsed.data.trackingUrl?.trim() || current.tracking_url.trim();
+
+    if (parsed.data.deliveryStatus === "dispatched" && (!courierName || !trackingReference)) {
       return NextResponse.json({ error: "COURIER_AND_TRACKING_REFERENCE_REQUIRED" }, { status: 400 });
+    }
+
+    if (current.delivery_status === "pending" && parsed.data.deliveryStatus === "dispatched") {
+      const blockers = getShipmentDataBlockers(current);
+      if (blockers.length > 0) {
+        return NextResponse.json({ error: "SHIPMENT_NOT_READY", blockers }, { status: 409 });
+      }
     }
 
     const now = new Date().toISOString();
     const updateBody = {
       delivery_status: parsed.data.deliveryStatus,
-      courier_name: parsed.data.courierName,
-      tracking_reference: parsed.data.trackingReference,
-      tracking_url: parsed.data.trackingUrl,
+      courier_name: courierName,
+      tracking_reference: trackingReference,
+      tracking_url: trackingUrl,
       dispatched_at: parsed.data.deliveryStatus === "dispatched"
         ? current.dispatched_at ?? now
         : current.dispatched_at,
@@ -82,7 +101,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
       delivered_at: string | null;
     }>>(
       filter + "&delivery_status=eq." + encodeURIComponent(current.delivery_status) +
-        "&select=id,reference,delivery_status,courier_name,tracking_reference,tracking_url,dispatched_at,delivered_at",
+        "&order_status=neq.Cancelled&select=id,reference,delivery_status,courier_name,tracking_reference,tracking_url,dispatched_at,delivered_at",
       {
         method: "PATCH",
         headers: { Prefer: "return=representation" },

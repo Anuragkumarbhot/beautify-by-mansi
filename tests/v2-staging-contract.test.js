@@ -47,3 +47,22 @@ test("setup guide labels migration 008 grants as intermediate and points to fina
   assert.match(setup, /v2_staging_smoke_tests\.sql/);
   assert.doesNotMatch(setup, /Expected: both functions appear[\s\S]{0,220}anonymous execution is granted/i);
 });
+
+
+test("staging runbook and SQL smoke checks cover customer orders and delivery migrations 013-018", () => {
+  const doc = read("docs/v2/STAGING_RUNBOOK.md");
+  const sql = read("supabase/verification/v2_staging_smoke_tests.sql");
+  for (const migration of [
+    "013_customer_nail_design_collections.sql",
+    "014_customer_order_management.sql",
+    "015_customer_order_status_events.sql",
+    "016_customer_order_notification_read_state.sql",
+    "017_order_delivery_tracking.sql",
+    "018_shiprocket_shipment_preparation.sql",
+  ]) assert.ok(doc.includes(migration), "Runbook missing " + migration);
+  assert.match(doc, /Razorpay subscription webhook verification/);
+  assert.match(doc, /fail-closed and manual-only/);
+  assert.match(sql, /customer_nail_design_collections/);
+  assert.match(sql, /order_status_events/);
+  assert.match(sql, /customer_order_create/);
+});

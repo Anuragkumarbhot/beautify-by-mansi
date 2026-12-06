@@ -146,3 +146,54 @@ Do not promote V2 or change DNS/production settings until all of the following a
 - A production backup, rollback plan, deployment owner and cutover window are documented.
 
 Staging success is not production approval. The current V2 implementation still requires a separate review of trusted proxy headers, edge/WAF and bot protection, CSP/XSS controls, and hardened staff authentication. Keep V1 live until a separately authorized cutover.
+
+
+## 10. Customer collections, orders, payment and delivery (migrations 013–018)
+
+After the appointment foundation and security migrations 007–012 have been reviewed, apply migrations 013–018 in numeric order in the isolated staging project only:
+
+1. `013_customer_nail_design_collections.sql`
+2. `014_customer_order_management.sql`
+3. `015_customer_order_status_events.sql`
+4. `016_customer_order_notification_read_state.sql`
+5. `017_order_delivery_tracking.sql`
+6. `018_shiprocket_shipment_preparation.sql`
+
+Do not skip migration 014: it extends the private API rate-limit scope created by migration 011. Review each migration result and inspect the migration history before retrying any failed statement.
+
+### Customer design collections and order isolation
+
+- Create two synthetic customer accounts. Save a nail-design collection for account A and confirm account B cannot read, insert, update or delete A's collection.
+- Sign in as account A and submit a customer order through the V2 website. Confirm the API requires a customer session, checks the request Origin, applies the customer-order rate limit and validates each catalogue item.
+- Confirm line prices and totals are calculated from the server catalogue, not client-supplied prices.
+- Repeat the same request with the same idempotency key. It must return the existing order rather than create a duplicate.
+- Confirm a different customer cannot read the order or its status events. Browser roles must not be able to insert or alter status events directly.
+- Advance an order through valid status transitions. Confirm migration 015 records the status event and the customer notification endpoint updates only the signed-in customer's unread events.
+
+### Delivery and Shiprocket readiness
+
+- Use synthetic delivery details and a test order only.
+- Confirm a cancelled order cannot be dispatched or have its delivery tracking changed.
+- Confirm an incomplete destination or unmeasured parcel is rejected before dispatch.
+- Save courier and tracking fields, then change delivery status without resubmitting those fields. Verify the existing values remain intact.
+- Confirm invalid/non-HTTPS tracking URLs are rejected.
+- Confirm the Shiprocket readiness endpoint reports missing fields and does not create a shipment.
+- The shipping provider adapter is intentionally fail-closed and manual-only. Do not configure or claim live Shiprocket API booking. For a controlled manual test, staff may create a test shipment directly in the provider dashboard, then record only the verified AWB and HTTPS tracking URL in the staging order.
+
+### Razorpay subscription webhook verification
+
+Razorpay in this codebase is for Business Studio plan subscriptions; the customer nail-product order workflow does not collect online payment. Keep the payment paths separate.
+
+Using Razorpay test mode and staging Edge Function secrets only:
+
+- Send a valid `payment.captured` event and confirm only a matching order amount/currency activates the subscription.
+- Send an invalid HMAC signature and confirm HTTP 401 with no subscription activation.
+- Send mismatched amount and currency events and confirm they are rejected.
+- Deliver the same captured event more than once. Confirm the subscription is activated once and duplicate event IDs are safely acknowledged.
+- Simulate a database activation failure and confirm the function returns a retryable server error.
+- Send a supported `payment.failed` event and confirm it does not grant entitlement.
+- Do not paste provider secrets into GitHub, logs, or chat. Keep the webhook URL configured for provider-authenticated requests with the function's HMAC verification enabled.
+
+### Final evidence
+
+Run `npm test`, the full V2 CI workflow, the SQL diagnostics in `supabase/verification/v2_staging_smoke_tests.sql`, and the HTTP staging smoke script after the isolated database has migrations 001–018. Record synthetic test IDs, branch SHA, outcomes and defects only. No staging test proves production readiness; do not promote or change production without a separate approval.
