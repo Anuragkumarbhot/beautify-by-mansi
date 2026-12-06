@@ -1,5 +1,5 @@
 -- Beautify by Mansi V2 staging smoke checks.
--- Run only against the isolated STAGING database after migrations 007-018.
+-- Run only against the isolated STAGING database after migrations 007-019.
 -- This file contains SELECT diagnostics only; it performs no data changes.
 
 -- 1. Required V2 objects. Every returned relation should be non-null.
@@ -119,6 +119,7 @@ select
 -- Expected additions after migrations 013–018:
 -- * customer_nail_design_collections, orders and order_status_events exist.
 -- * RLS is enabled on all three relations.
--- * Anonymous SELECT is false; authenticated SELECT is granted and constrained
+-- * Anonymous SELECT is false on collections, orders and status events; authenticated SELECT is granted and constrained
 --   by the owner-scoped RLS policies from migrations 013–015.
 -- * customer_order_create is accepted by the private server-only rate limiter.
+-- * public.orders has no anon SELECT privilege; authenticated SELECT remains owner-scoped by RLS.
