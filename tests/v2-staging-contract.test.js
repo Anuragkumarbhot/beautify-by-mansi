@@ -59,10 +59,13 @@ test("staging runbook and SQL smoke checks cover customer orders and delivery mi
     "016_customer_order_notification_read_state.sql",
     "017_order_delivery_tracking.sql",
     "018_shiprocket_shipment_preparation.sql",
+    "019_orders_anonymous_access_hardening.sql",
   ]) assert.ok(doc.includes(migration), "Runbook missing " + migration);
   assert.match(doc, /Razorpay subscription webhook verification/);
   assert.match(doc, /fail-closed and manual-only/);
   assert.match(sql, /customer_nail_design_collections/);
   assert.match(sql, /order_status_events/);
   assert.match(sql, /customer_order_create/);
+  assert.match(sql, /Anonymous SELECT is false on collections, orders and status events/);
+  assert.match(sql, /public\\.orders has no anon SELECT privilege/);
 });
