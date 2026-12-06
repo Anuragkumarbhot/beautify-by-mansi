@@ -81,3 +81,45 @@ test("shipping remains fail-closed and does not invent live provider calls", () 
   assert.doesNotMatch(adapter, /fetch\s*\(/);
   assert.doesNotMatch(adapter, /SHIPROCKET_API|SHIPROCKET_TOKEN/);
 });
+
+
+test("shipment data helper accepts complete parcels and blocks incomplete or invalid data", async () => {
+  const ts = require("typescript");
+  const source = read("apps/web/src/lib/shipping/readiness.ts");
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ES2022,
+    },
+  }).outputText;
+  const moduleUrl = "data:text/javascript;base64," + Buffer.from(compiled).toString("base64");
+  const readiness = await import(moduleUrl);
+  const completeOrder = {
+    fulfilment_type: "delivery",
+    customer_name: "Test Customer",
+    customer_phone: "+919876543210",
+    delivery_address_line1: "12 Model Town",
+    delivery_city: "Ludhiana",
+    delivery_state: "Punjab",
+    delivery_postal_code: "141002",
+    delivery_country: "India",
+    parcel_weight_grams: 450,
+    parcel_length_cm: 18,
+    parcel_width_cm: 12,
+    parcel_height_cm: 5.5,
+  };
+  assert.deepEqual(readiness.getShipmentDataBlockers(completeOrder), []);
+
+  const invalidOrder = {
+    ...completeOrder,
+    customer_phone: "123",
+    delivery_postal_code: "14100",
+    parcel_weight_grams: null,
+    parcel_height_cm: null,
+  };
+  const blockers = readiness.getShipmentDataBlockers(invalidOrder);
+  assert.ok(blockers.some(message => /recipient phone/i.test(message)));
+  assert.ok(blockers.some(message => /PIN code/i.test(message)));
+  assert.ok(blockers.some(message => /parcel weight/i.test(message)));
+  assert.ok(blockers.some(message => /dimensions/i.test(message)));
+});

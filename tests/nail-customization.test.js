@@ -751,7 +751,13 @@ test("Shiprocket readiness route is manager-only and checks address, parcel and 
   );
   assert.match(route, /requireAppointmentManager/);
   assert.match(route, /delivery_status !== "pending"/);
-  assert.match(route, /delivery_postal_code\)\)/);
+  assert.match(route, /getShipmentDataBlockers\\(order\\)/);
+  const readinessValidator = await readFile(
+    new URL("../apps/web/src/lib/shipping/readiness.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(readinessValidator, /delivery_postal_code/);
+  assert.match(readinessValidator, /parcel_weight_grams/);
   assert.match(route, /parcel_weight_grams/);
   assert.match(route, /tracking_reference/);
   assert.match(route, /tracking reference is already recorded/i);
