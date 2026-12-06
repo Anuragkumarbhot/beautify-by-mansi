@@ -67,5 +67,5 @@ test("staging runbook and SQL smoke checks cover customer orders and delivery mi
   assert.match(sql, /order_status_events/);
   assert.match(sql, /customer_order_create/);
   assert.match(sql, /Anonymous SELECT is false on collections, orders and status events/);
-  assert.match(sql, /public\\.orders has no anon SELECT privilege/);
+  assert.match(sql, /public[.]orders has no anon SELECT privilege/);
 });
