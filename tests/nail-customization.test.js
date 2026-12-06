@@ -751,7 +751,7 @@ test("Shiprocket readiness route is manager-only and checks address, parcel and 
   );
   assert.match(route, /requireAppointmentManager/);
   assert.match(route, /delivery_status !== "pending"/);
-  assert.match(route, /getShipmentDataBlockers\\(order\\)/);
+  assert.match(route, /getShipmentDataBlockers\(order\)/);
   const readinessValidator = await readFile(
     new URL("../apps/web/src/lib/shipping/readiness.ts", import.meta.url),
     "utf8"
