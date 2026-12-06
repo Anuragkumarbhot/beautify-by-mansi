@@ -73,7 +73,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1
     from public.customer_subscriptions s
@@ -82,7 +82,7 @@ as $
       and s.starts_at <= now()
       and s.ends_at > now()
   );
-$;
+$$;
 
 revoke all on function public.has_active_profile_subscription(uuid) from public;
 grant execute on function public.has_active_profile_subscription(uuid) to anon, authenticated;
