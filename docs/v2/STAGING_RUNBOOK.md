@@ -148,9 +148,9 @@ Do not promote V2 or change DNS/production settings until all of the following a
 Staging success is not production approval. The current V2 implementation still requires a separate review of trusted proxy headers, edge/WAF and bot protection, CSP/XSS controls, and hardened staff authentication. Keep V1 live until a separately authorized cutover.
 
 
-## 10. Customer collections, orders, payment and delivery (migrations 013–018)
+## 10. Customer collections, orders, payment and delivery (migrations 013–019)
 
-After the appointment foundation and security migrations 007–012 have been reviewed, apply migrations 013–018 in numeric order in the isolated staging project only:
+After the appointment foundation and security migrations 007–012 have been reviewed, apply migrations 013–019 in numeric order in the isolated staging project only:
 
 1. `013_customer_nail_design_collections.sql`
 2. `014_customer_order_management.sql`
@@ -158,6 +158,7 @@ After the appointment foundation and security migrations 007–012 have been rev
 4. `016_customer_order_notification_read_state.sql`
 5. `017_order_delivery_tracking.sql`
 6. `018_shiprocket_shipment_preparation.sql`
+7. `019_orders_anonymous_access_hardening.sql`
 
 Do not skip migration 014: it extends the private API rate-limit scope created by migration 011. Review each migration result and inspect the migration history before retrying any failed statement.
 
@@ -167,7 +168,7 @@ Do not skip migration 014: it extends the private API rate-limit scope created b
 - Sign in as account A and submit a customer order through the V2 website. Confirm the API requires a customer session, checks the request Origin, applies the customer-order rate limit and validates each catalogue item.
 - Confirm line prices and totals are calculated from the server catalogue, not client-supplied prices.
 - Repeat the same request with the same idempotency key. It must return the existing order rather than create a duplicate.
-- Confirm a different customer cannot read the order or its status events. Browser roles must not be able to insert or alter status events directly.
+- Confirm a different customer cannot read the order or its status events. Browser roles must not be able to insert or alter status events directly. Anonymous users must have no table-level SELECT privilege on `public.orders`; authenticated SELECT remains owner-scoped by RLS.
 - Advance an order through valid status transitions. Confirm migration 015 records the status event and the customer notification endpoint updates only the signed-in customer's unread events.
 
 ### Delivery and Shiprocket readiness
@@ -196,4 +197,4 @@ Using Razorpay test mode and staging Edge Function secrets only:
 
 ### Final evidence
 
-Run `npm test`, the full V2 CI workflow, the SQL diagnostics in `supabase/verification/v2_staging_smoke_tests.sql`, and the HTTP staging smoke script after the isolated database has migrations 001–018. Record synthetic test IDs, branch SHA, outcomes and defects only. No staging test proves production readiness; do not promote or change production without a separate approval.
+Run `npm test`, the full V2 CI workflow, the SQL diagnostics in `supabase/verification/v2_staging_smoke_tests.sql`, and the HTTP staging smoke script after the isolated database has migrations 001–019. Record synthetic test IDs, branch SHA, outcomes and defects only. No staging test proves production readiness; do not promote or change production without a separate approval.
