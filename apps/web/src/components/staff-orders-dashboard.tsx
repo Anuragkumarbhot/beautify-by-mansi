@@ -92,7 +92,7 @@ export function StaffOrdersDashboard() {
     setLoading(true);setError("");
     try {
       const response=await fetch("/api/staff/orders?status="+encodeURIComponent(selectedFilter),{
-        headers:{Authorization:"Bearer "+accessToken},cache:"no-store"
+        credentials:"same-origin",cache:"no-store"
       });
       const payload=await response.json();
       if(!response.ok) throw new Error(payload.error==="MANAGER_ACCESS_REQUIRED"||payload.error==="STAFF_ACCESS_REQUIRED"
@@ -142,7 +142,7 @@ export function StaffOrdersDashboard() {
     try {
       const response=await fetch("/api/staff/orders/"+order.id+"/tracking",{
         method:"PATCH",
-        headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        headers:{"Content-Type":"application/json"},credentials:"same-origin",
         body:JSON.stringify(payload)
       });
       const result=await response.json();
@@ -169,7 +169,7 @@ export function StaffOrdersDashboard() {
     try {
       const response=await fetch("/api/staff/orders/"+order.id+"/parcel",{
         method:"PATCH",
-        headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        headers:{"Content-Type":"application/json"},credentials:"same-origin",
         body:JSON.stringify(payload)
       });
       const result=await response.json();
@@ -185,7 +185,7 @@ export function StaffOrdersDashboard() {
     setCheckingReadinessId(order.id);setError("");
     try {
       const response=await fetch("/api/staff/orders/"+order.id+"/shiprocket-readiness",{
-        headers:{Authorization:"Bearer "+token},cache:"no-store"
+        credentials:"same-origin",cache:"no-store"
       });
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||"Could not check shipment readiness.");
@@ -201,7 +201,7 @@ export function StaffOrdersDashboard() {
     try {
       const response=await fetch("/api/staff/orders/"+order.id,{
         method:"PATCH",
-        headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        headers:{"Content-Type":"application/json"},credentials:"same-origin",
         body:JSON.stringify({orderStatus:nextStatus})
       });
       const payload=await response.json();
