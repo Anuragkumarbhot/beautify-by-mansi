@@ -486,6 +486,27 @@ export function Nail3DViewer({
     const onPointerUp = () => {
       dragging = false;
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      const rotationStep = 0.12;
+      if (event.key === "ArrowLeft") group.rotation.y -= rotationStep;
+      else if (event.key === "ArrowRight") group.rotation.y += rotationStep;
+      else if (event.key === "ArrowUp") {
+        group.rotation.x = THREE.MathUtils.clamp(group.rotation.x - rotationStep, -0.45, 0.45);
+      } else if (event.key === "ArrowDown") {
+        group.rotation.x = THREE.MathUtils.clamp(group.rotation.x + rotationStep, -0.45, 0.45);
+      } else if (event.key === "+" || event.key === "=") {
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z - 0.35, 3.2, 5.8);
+      } else if (event.key === "-" || event.key === "_") {
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z + 0.35, 3.2, 5.8);
+      } else if (event.key === "Home") {
+        group.rotation.set(0, 0, 0);
+        camera.position.set(0, 0.05, 4.35);
+      } else {
+        return;
+      }
+      event.preventDefault();
+      render();
+    };
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       camera.position.z = THREE.MathUtils.clamp(
@@ -500,6 +521,7 @@ export function Nail3DViewer({
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerup", onPointerUp);
     canvas.addEventListener("pointercancel", onPointerUp);
+    canvas.addEventListener("keydown", onKeyDown);
     canvas.addEventListener("wheel", onWheel, { passive: false });
 
     return () => {
@@ -509,6 +531,7 @@ export function Nail3DViewer({
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerUp);
       canvas.removeEventListener("pointercancel", onPointerUp);
+      canvas.removeEventListener("keydown", onKeyDown);
       canvas.removeEventListener("wheel", onWheel);
       disposeObject3D(scene);
       nailMaterial.dispose();
@@ -567,6 +590,8 @@ export function Nail3DViewer({
       <canvas
         ref={canvasRef}
         className={styles.nailCanvas}
+        tabIndex={0}
+        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + - Home"
         aria-label={customization
           ? "Interactive custom design concept preview for " + productName + " press-on nails. Drag to rotate and use zoom controls."
           : "Interactive 3D preview of " + productName + " press-on nails. Drag to rotate and use zoom controls."}
@@ -580,7 +605,7 @@ export function Nail3DViewer({
           <button type="button" onClick={exportPreview}>Export PNG</button>
         </div>
       </div>
-      <p className={styles.viewerHint}>Drag to rotate · Use + / − to zoom</p>
+      <p className={styles.viewerHint}>Drag to rotate · Use + / − to zoom · Focus the preview and use arrow keys to rotate; Home resets</p>
       {exportMessage && <span className={styles.exportMessage} role="status">{exportMessage}</span>}
       <span className={styles.viewerDisclaimer}>
         {customization
