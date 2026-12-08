@@ -9,6 +9,12 @@ on:
       - main
       - v2.0.0-foundation
   workflow_dispatch:
+    inputs:
+      run_staging_smoke:
+        description: Run read-only smoke checks against the isolated staging Supabase project
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,3 +51,27 @@ jobs:
 
       - name: Build V2
         run: npm run build:web
+
+  staging-smoke:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_staging_smoke }}
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run read-only staging smoke checks
+        run: npm run test:staging
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+          STAGING_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
+          STAGING_SUPABASE_CONFIRM_NON_PRODUCTION: ${{ secrets.STAGING_SUPABASE_CONFIRM_NON_PRODUCTION }}
