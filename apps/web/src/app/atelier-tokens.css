@@ -573,3 +573,444 @@ body {
     transform: none;
   }
 }
+
+
+/* Product detail and nail-fit selection */
+.detail-page {
+  width: min(1180px, calc(100% - 64px));
+  margin: 0 auto;
+  padding: 28px 0 76px;
+}
+
+.detail-breadcrumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 28px;
+  color: var(--atelier-muted);
+  font-size: 11px;
+}
+
+.detail-breadcrumbs a {
+  color: var(--atelier-brand);
+  text-decoration: none;
+}
+
+.detail-breadcrumbs a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.detail-breadcrumbs span[aria-current="page"] {
+  color: var(--atelier-ink);
+}
+
+.detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(360px, .96fr);
+  align-items: start;
+  gap: clamp(34px, 6vw, 84px);
+}
+
+.detail-visual {
+  min-width: 0;
+}
+
+.detail-image {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 4.8;
+  background: var(--atelier-blush);
+  border: 1px solid var(--atelier-border);
+}
+
+.detail-image img {
+  object-fit: cover;
+}
+
+.detail-image-tag {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  max-width: calc(100% - 32px);
+  padding: 8px 11px;
+  background: rgba(251, 248, 245, .94);
+  color: var(--atelier-brand);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.detail-image-caption {
+  margin: 12px 0 0;
+  color: var(--atelier-muted);
+  font-size: 9px;
+  letter-spacing: .16em;
+}
+
+.detail-image-caption span {
+  padding: 0 5px;
+  color: var(--atelier-rose-gold);
+}
+
+.detail-copy {
+  min-width: 0;
+  padding: 8px 0 0;
+}
+
+.detail-eyebrow {
+  margin: 0 0 12px;
+  color: var(--atelier-rose-gold);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+.detail-copy h1 {
+  margin: 0;
+  color: var(--atelier-ink);
+  font-family: var(--atelier-font-display);
+  font-size: clamp(38px, 5vw, 58px);
+  font-weight: 500;
+  letter-spacing: -.055em;
+  line-height: 1.04;
+}
+
+.detail-price {
+  margin: 17px 0 15px;
+  color: var(--atelier-brand);
+  font-family: var(--atelier-font-display);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.detail-description {
+  max-width: 540px;
+  margin: 0 0 26px;
+  color: var(--atelier-muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.detail-fit-block {
+  padding: 21px 0 19px;
+  border-top: 1px solid var(--atelier-border);
+  border-bottom: 1px solid var(--atelier-border);
+}
+
+.detail-fit-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.detail-fit-heading .field-label {
+  margin: 0;
+  color: var(--atelier-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.detail-fit-heading > span {
+  color: var(--atelier-rose-gold);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .14em;
+}
+
+.detail-fit-hint {
+  margin: 8px 0 15px;
+  color: var(--atelier-muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.detail-size-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.detail-size-option {
+  min-width: 0;
+  min-height: 47px;
+  border: 1px solid var(--atelier-border);
+  background: var(--atelier-surface);
+  color: var(--atelier-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, color .18s ease;
+}
+
+.detail-size-option:hover,
+.detail-custom-size:hover {
+  border-color: var(--atelier-rose-gold);
+}
+
+.detail-size-option.is-selected,
+.detail-custom-size.is-selected {
+  border-color: var(--atelier-brand);
+  background: var(--atelier-brand);
+  color: #fff;
+}
+
+.detail-custom-size {
+  display: flex;
+  width: 100%;
+  min-height: 58px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 9px;
+  padding: 11px 14px;
+  border: 1px solid var(--atelier-border);
+  background: var(--atelier-surface);
+  color: var(--atelier-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, color .18s ease;
+}
+
+.detail-custom-size > span:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.detail-custom-size strong {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.detail-custom-size small {
+  color: var(--atelier-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.detail-custom-size.is-selected small {
+  color: rgba(255, 255, 255, .82);
+}
+
+.detail-custom-arrow {
+  color: var(--atelier-rose-gold);
+  font-size: 16px;
+}
+
+.detail-custom-size.is-selected .detail-custom-arrow {
+  color: #fff;
+}
+
+.detail-fit-footnote {
+  margin: 12px 0 0;
+  color: var(--atelier-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.detail-size-guide {
+  margin-top: 16px;
+  border-top: 1px solid #f0e8e3;
+  padding-top: 13px;
+}
+
+.detail-size-guide summary {
+  color: var(--atelier-brand);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.detail-size-guide ol {
+  display: grid;
+  gap: 8px;
+  margin: 13px 0 10px;
+  padding-left: 19px;
+  color: var(--atelier-muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.detail-size-guide > p {
+  margin: 0;
+  color: var(--atelier-muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.custom-sizing-field {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+}
+
+.custom-sizing-field .field-label {
+  margin: 0;
+  color: var(--atelier-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.detail-page .form-control {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 1px solid var(--atelier-border);
+  border-radius: 0;
+  background: var(--atelier-surface);
+  color: var(--atelier-ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.detail-page .form-control:focus {
+  border-color: var(--atelier-rose-gold);
+  outline: 2px solid rgba(181, 138, 114, .18);
+  outline-offset: 1px;
+}
+
+.field-help {
+  margin: 0;
+  color: var(--atelier-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.detail-page .add-to-bag {
+  display: inline-flex;
+  width: 100%;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 20px;
+  border: 1px solid var(--atelier-brand);
+  background: var(--atelier-brand);
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
+}
+
+.detail-page .add-to-bag:hover {
+  border-color: #5D3749;
+  background: #5D3749;
+}
+
+.detail-feedback {
+  margin: 12px 0 0;
+  color: var(--atelier-brand);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.detail-order-note {
+  margin-top: 20px;
+  padding: 15px 16px;
+  border-left: 2px solid var(--atelier-rose-gold);
+  background: var(--atelier-blush);
+}
+
+.detail-order-note strong {
+  color: var(--atelier-brand);
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.detail-order-note p {
+  margin: 6px 0 0;
+  color: var(--atelier-muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.back-to-shop {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  margin-top: 18px;
+  color: var(--atelier-brand);
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.back-to-shop:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 900px) {
+  .detail-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, .95fr);
+    gap: 30px;
+  }
+}
+
+@media (max-width: 760px) {
+  .detail-page {
+    width: calc(100% - 36px);
+    padding-top: 22px;
+    padding-bottom: 50px;
+  }
+
+  .detail-breadcrumbs {
+    margin-bottom: 19px;
+  }
+
+  .detail-layout {
+    grid-template-columns: 1fr;
+    gap: 27px;
+  }
+
+  .detail-image {
+    aspect-ratio: 1 / 1.05;
+  }
+
+  .detail-copy {
+    padding-top: 0;
+  }
+
+  .detail-copy h1 {
+    font-size: clamp(36px, 10vw, 48px);
+  }
+
+  .detail-description {
+    margin-bottom: 21px;
+  }
+}
+
+@media (max-width: 360px) {
+  .detail-page {
+    width: calc(100% - 28px);
+  }
+
+  .detail-size-options {
+    gap: 5px;
+  }
+
+  .detail-size-option {
+    min-height: 44px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-size-option,
+  .detail-custom-size,
+  .detail-page .add-to-bag {
+    transition: none;
+  }
+}
