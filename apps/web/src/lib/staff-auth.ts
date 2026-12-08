@@ -2,6 +2,11 @@
 
 const COOKIE_SESSION = "cookie-session";
 
+// Clear the previous browser-stored Supabase staff tokens after this migration.
+if (typeof window !== "undefined") {
+  try { window.localStorage.removeItem("bbm-v2-staff-auth"); } catch { /* storage may be unavailable */ }
+}
+
 type AuthPayload = {
   error?: string;
   user?: { id: string; email?: string };
