@@ -1,0 +1,95 @@
+/* Beautify by Mansi V2 — Atelier Minimal foundations
+ * Values mirror the editable Figma "Atelier Minimal — Foundations" color collection.
+ * Keep app-specific component overrides in their own stylesheets.
+ */
+:root {
+  --atelier-canvas: #FBF8F5;
+  --atelier-surface: #FFFFFF;
+  --atelier-blush: #F4EAE6;
+  --atelier-ink: #302326;
+  --atelier-muted: #806F6A;
+  --atelier-brand: #714455;
+  --atelier-rose-gold: #B58A72;
+  --atelier-border: #E9DDD7;
+
+  --atelier-font-body: "DM Sans", "Segoe UI", sans-serif;
+  --atelier-font-display: "Manrope", "Segoe UI", sans-serif;
+}
+
+/* Store-wide foundations */
+body {
+  background: var(--atelier-canvas);
+  color: var(--atelier-ink);
+  font-family: var(--atelier-font-body);
+}
+
+.store-header {
+  background: var(--atelier-canvas);
+  border-bottom-color: var(--atelier-border);
+}
+
+.store-wordmark {
+  color: var(--atelier-ink);
+  font-family: var(--atelier-font-display);
+}
+
+.store-wordmark span {
+  color: var(--atelier-rose-gold);
+}
+
+.store-header nav a {
+  color: var(--atelier-muted);
+}
+
+.store-header nav a:hover,
+.store-header nav a:focus-visible {
+  color: var(--atelier-brand);
+}
+
+.store-header .store-bag span {
+  background: var(--atelier-brand);
+}
+
+.academy-page {
+  background: var(--atelier-canvas);
+  color: var(--atelier-ink);
+}
+
+.academy-hero h1,
+.academy-section-heading h2,
+.academy-enquiry h2,
+.academy-format-card h3,
+.academy-course-content h3 {
+  font-family: var(--atelier-font-display);
+}
+
+.academy-button-primary {
+  background: var(--atelier-brand);
+  border-color: var(--atelier-brand);
+}
+
+.academy-button-primary:hover {
+  background: #5D3749;
+}
+
+.academy-button-secondary {
+  border-color: var(--atelier-rose-gold);
+  color: var(--atelier-brand);
+}
+
+/* Keyboard focus remains visible across the storefront and 3D viewer controls. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--atelier-rose-gold);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
