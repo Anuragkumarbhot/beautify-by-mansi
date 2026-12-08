@@ -27,6 +27,19 @@ npm run lint:web
 npm run typecheck:web
 ```
 
+## Staging smoke checks
+
+The read-only Supabase smoke checks are opt-in and run only through the V2 GitHub Actions workflow's manual `workflow_dispatch` trigger.
+
+Before enabling the `run_staging_smoke` input, configure these GitHub Actions secrets in the repository's `staging` environment:
+
+- `STAGING_SUPABASE_URL`
+- `STAGING_SUPABASE_ANON_KEY`
+- `STAGING_SUPABASE_SERVICE_ROLE_KEY`
+- `STAGING_SUPABASE_CONFIRM_NON_PRODUCTION` — set to `YES` only after independently confirming the URL belongs to an isolated non-production project.
+
+The smoke-check script performs read-only REST/RPC requests. It does not apply migrations or modify data. It expects the required V2 booking schema and functions to already exist in the isolated staging project. Never configure production credentials in this environment.
+
 ## Environment safety
 Only values prefixed with `NEXT_PUBLIC_` may be exposed to client bundles. Service-role keys and payment secrets must be used exclusively in server-side code or trusted Edge Functions. Do not commit `.env.local`.
 
