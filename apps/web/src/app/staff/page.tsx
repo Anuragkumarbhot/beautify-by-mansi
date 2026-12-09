@@ -102,7 +102,7 @@ export default function StaffAppointmentsPage() {
       const bounds = dayBounds(selectedDate);
       const query = new URLSearchParams({ ...bounds, status: selectedStatus });
       const response = await fetch("/api/staff/appointments?" + query.toString(), {
-        headers: { Authorization: "Bearer " + token },
+        credentials: "same-origin",
         cache: "no-store",
       });
       const payload = await response.json();
@@ -167,10 +167,8 @@ export default function StaffAppointmentsPage() {
     try {
       const response = await fetch("/api/staff/appointments/" + id, {
         method: "PATCH",
-        headers: {
-          Authorization: "Bearer " + accessToken,
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({ status: nextStatus }),
       });
       const payload = await response.json();
@@ -195,10 +193,8 @@ export default function StaffAppointmentsPage() {
       const startsAt = new Date(rescheduleDate + "T" + rescheduleTime + ":00+05:30").toISOString();
       const response = await fetch("/api/staff/appointments/" + id + "/reschedule", {
         method: "POST",
-        headers: {
-          Authorization: "Bearer " + accessToken,
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({ startsAt }),
       });
       const payload = await response.json();

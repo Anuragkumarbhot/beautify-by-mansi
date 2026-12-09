@@ -52,10 +52,8 @@ export default function StaffConfigurationPage() {
     if (!token) throw new Error("Please sign in again.");
     const response = await fetch("/api/staff/config", {
       method: body ? "POST" : "GET",
-      headers: {
-        Authorization: "Bearer " + token,
-        ...(body ? { "Content-Type": "application/json" } : {}),
-      },
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      credentials: "same-origin",
       ...(body ? { body: JSON.stringify(body) } : {}),
       cache: "no-store",
     });
@@ -75,7 +73,7 @@ export default function StaffConfigurationPage() {
     setError("");
     try {
       const response = await fetch("/api/staff/config", {
-        headers: { Authorization: "Bearer " + currentToken },
+        credentials: "same-origin",
         cache: "no-store",
       });
       const payload = await response.json();

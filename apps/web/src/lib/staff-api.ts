@@ -1,45 +1,52 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseAuthUser, supabaseRestAsUser } from "@/lib/supabase-rest";
+import { getStaffSessionFromCookies } from "@/lib/staff-session";
 
-type StaffMembership = {
-  role: "owner" | "manager" | "staff";
-  is_active: boolean;
-};
+type StaffMembershipRole = "owner" | "manager" | "staff";
 
 export type AppointmentStaffContext = {
   accessToken: string;
   userId: string;
-  role: StaffMembership["role"];
+  role: StaffMembershipRole;
 };
 
 export type AppointmentManagerContext = AppointmentStaffContext & {
   role: "owner" | "manager";
 };
 
+function isSameOrigin(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try { return new URL(origin).origin === request.nextUrl.origin; } catch { return false; }
+}
+
 export async function requireAppointmentStaff(
   request: NextRequest
 ): Promise<AppointmentStaffContext | NextResponse> {
-  const authorization = request.headers.get("authorization") ?? "";
-  const separator = authorization.indexOf(" ");
-  const scheme = separator > 0 ? authorization.slice(0, separator).toLowerCase() : "";
-  const accessToken = separator > 0 ? authorization.slice(separator + 1).trim() : "";
-  if (scheme !== "bearer" || !accessToken || accessToken.includes(" ")) {
-    return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
+  if (!["GET", "HEAD", "OPTIONS"].includes(request.method.toUpperCase()) && !isSameOrigin(request)) {
+    return NextResponse.json({ error: "INVALID_REQUEST_ORIGIN" }, {
+      status: 403,
+      headers: { "Cache-Control": "private, no-store" },
+    });
   }
-  try {
-    const user = await supabaseAuthUser(accessToken);
-    const rows = await supabaseRestAsUser<StaffMembership[]>(
-      "/rest/v1/appointment_staff_members?select=role,is_active&user_id=eq." + encodeURIComponent(user.id),
-      accessToken
-    );
-    const membership = rows[0];
-    if (!membership || !membership.is_active) {
-      return NextResponse.json({ error: "STAFF_ACCESS_REQUIRED" }, { status: 403 });
-    }
 
-    return { accessToken, userId: user.id, role: membership.role };
+  try {
+    const session = await getStaffSessionFromCookies();
+    if (!session) {
+      return NextResponse.json({ error: "AUTH_REQUIRED" }, {
+        status: 401,
+        headers: { "Cache-Control": "private, no-store" },
+      });
+    }
+    return {
+      accessToken: session.accessToken,
+      userId: session.user.id,
+      role: session.role,
+    };
   } catch {
-    return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
+    return NextResponse.json({ error: "AUTH_REQUIRED" }, {
+      status: 401,
+      headers: { "Cache-Control": "private, no-store" },
+    });
   }
 }
 
