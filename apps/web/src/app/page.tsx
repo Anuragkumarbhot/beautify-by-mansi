@@ -3,8 +3,8 @@ import Link from "next/link";
 const services = [
   {
     title: "Makeup Artistry",
-    description: "Makeup for bridal celebrations, parties, and meaningful occasions.",
-    href: "/services/makeup",
+    description: "Enquire about bridal, party, and occasion makeup with the studio.",
+    href: "/book",
   },
   {
     title: "Press-on Nails",
