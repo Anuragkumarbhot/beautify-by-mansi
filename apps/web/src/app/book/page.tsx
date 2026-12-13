@@ -280,6 +280,44 @@ export default function BookPage() {
     );
   }
 
+  if (loadingServices) {
+    return (
+      <>
+        <StoreHeader />
+        <main className="booking-page">
+          <section className="booking-unavailable" role="status" aria-live="polite">
+            <p className="eyebrow">BEAUTIFY BY MANSI · APPOINTMENTS</p>
+            <h1>Preparing your <em>appointment.</em></h1>
+            <p>Checking the services currently published by the studio. Booking controls will appear only when the live catalogue is ready.</p>
+            <span className="booking-loading-mark" aria-hidden="true">✦</span>
+          </section>
+        </main>
+      </>
+    );
+  }
+
+  if (catalogueMessage || services.length === 0) {
+    return (
+      <>
+        <StoreHeader />
+        <main className="booking-page">
+          <section className="booking-unavailable" role="alert">
+            <p className="eyebrow">BEAUTIFY BY MANSI · APPOINTMENTS</p>
+            <h1>Appointments are <em>being prepared.</em></h1>
+            <p>{catalogueMessage || "The studio has not published bookable services yet."}</p>
+            <p className="booking-unavailable-note">
+              Live appointment booking is not available yet. No date, time, or reservation has been collected or confirmed.
+            </p>
+            <div className="booking-unavailable-actions">
+              <Link className="home-button home-button-primary" href="/services">Explore services</Link>
+              <Link className="home-button home-button-secondary" href="/">Return home</Link>
+            </div>
+          </section>
+        </main>
+      </>
+    );
+  }
+
   return (
     <>
       <StoreHeader />
