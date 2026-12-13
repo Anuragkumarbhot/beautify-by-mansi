@@ -53,7 +53,7 @@ export default function HomePage() {
           <div className="home-hero-art" aria-hidden="true">
             <span className="home-art-orbit home-art-orbit-one" />
             <span className="home-art-orbit home-art-orbit-two" />
-            <span className="home-art-monogram">B<span>·</span>M</span>
+            <span className="home-art-monogram">BBM</span>
             <span className="home-art-caption">BEAUTY IN EVERY DETAIL</span>
           </div>
         </section>
