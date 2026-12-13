@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CartProvider } from "@/features/cart/cart-context";
 import "./globals.css";
 import "./atelier-tokens.css";
+import "./storefront-responsive.css";
 
 export const metadata: Metadata = {
   title: {
