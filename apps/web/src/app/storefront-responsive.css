@@ -170,10 +170,8 @@
   letter-spacing: -.12em;
 }
 
-.home-art-monogram span {
-  color: var(--atelier-rose-gold);
-  font-size: .5em;
-  vertical-align: 25%;
+.home-art-monogram {
+  letter-spacing: -.07em;
 }
 
 .home-art-caption {
