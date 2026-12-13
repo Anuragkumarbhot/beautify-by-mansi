@@ -13,6 +13,7 @@ export function StoreHeader() {
       </Link>
       <nav aria-label="Store navigation">
         <Link href="/academy">Academy</Link>
+        <Link href="/book">Appointments</Link>
         <Link href="/shop">Shop nails</Link>
         <Link href="/virtual-store">Virtual store</Link>
         <Link href="/account">My account</Link>
