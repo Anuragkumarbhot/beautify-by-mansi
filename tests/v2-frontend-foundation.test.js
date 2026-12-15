@@ -24,13 +24,14 @@ test("homepage layout classes have dedicated Atelier styles", () => {
 test("homepage makeup enquiry no longer points to a missing route", () => {
   const page = read("apps/web/src/app/page.tsx");
   assert.doesNotMatch(page, /\/services\/makeup/);
-  assert.match(page, /title: "Makeup Artistry"[\s\S]*?href: "\/book"/);
+  assert.match(page, /title:\s*"Makeup artistry"[\s\S]*?href:\s*"\/book"/i);
+  assert.match(page, /<Link href=\{item\.href\} className="home-card-link">/);
   assert.ok(fs.existsSync(path.join(root, "apps/web/src/app/book/page.tsx")));
 });
 
 test("shared storefront navigation includes appointments", () => {
   const header = read("apps/web/src/components/store-header.tsx");
-  assert.match(header, /href="\/book">Appointments/);
+  assert.match(header, /<Link\s+href="\/book"\s+onClick=\{closeMenu\}>\s*Appointments\s*<\/Link>/);
 });
 
 test("cart layout and form controls have responsive styles", () => {

@@ -15,9 +15,13 @@ test("Academy page presents online and offline makeup and nail technician classe
   assert.match(page, /https:\/\/wa\.me\/919877339755/);
 });
 
-test("Academy route is linked from the homepage and store navigation", () => {
-  assert.match(read("apps/web/src/app/page.tsx"), /href="\/academy"/);
-  assert.match(read("apps/web/src/components/store-header.tsx"), /href="\/academy"/);
+test("Academy route is linked from the homepage highlight data and store navigation", () => {
+  const homepage = read("apps/web/src/app/page.tsx");
+  assert.match(homepage, /title:\s*"Training\s*&\s*academy"[\s\S]*?href:\s*"\/academy"/i);
+  assert.match(homepage, /<Link href=\{item\.href\} className="home-card-link">/);
+
+  const header = read("apps/web/src/components/store-header.tsx");
+  assert.match(header, /<Link\s+href="\/academy"\s+onClick=\{closeMenu\}>\s*Academy\s*<\/Link>/);
 });
 
 test("Academy page does not publish unapproved fees or course duration", () => {
