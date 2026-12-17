@@ -1,85 +1,100 @@
 import Link from "next/link";
+import { StoreHeader } from "@/components/store-header";
 
-const services = [
+const highlights = [
   {
-    title: "Makeup Artistry",
-    description: "Makeup for bridal celebrations, parties, and meaningful occasions.",
-    href: "/services/makeup",
-  },
-  {
-    title: "Press-on Nails",
-    description: "Wearable nail designs with sizing options and custom details.",
-    href: "/shop",
-  },
-  {
-    title: "Virtual Nail Boutique",
-    description: "Step into an interactive showroom and explore the press-on collection in 3D.",
-    href: "/virtual-store",
-  },
-  {
-    title: "Studio Appointments",
-    description: "Enquire about availability and plan your beauty appointment.",
+    number: "01",
+    title: "Makeup artistry",
+    copy: "Explore occasion and bridal makeup enquiries with the studio.",
     href: "/book",
+    action: "Appointment enquiries",
   },
   {
-    title: "Training & Academy",
-    description: "Explore online and offline makeup artistry and nail technician classes.",
+    number: "02",
+    title: "Press-on nails",
+    copy: "Browse nail designs, review product details, and build your bag.",
+    href: "/shop",
+    action: "Explore the shop",
+  },
+  {
+    number: "03",
+    title: "Training & academy",
+    copy: "Discover learning formats and send an enquiry about a course.",
     href: "/academy",
+    action: "Explore the academy",
   },
 ];
 
 export default function HomePage() {
   return (
-    <main>
-      <header className="site-header">
-        <Link className="wordmark" href="/" aria-label="Beautify by Mansi home">
-          BEAUTIFY <span>by Mansi</span>
-        </Link>
-        <nav aria-label="Main navigation">
-          <a href="#services">Services</a>
-          <Link href="/academy">Academy</Link>
-          <Link href="/shop">Shop nails</Link>
-          <Link href="/virtual-store">Virtual store</Link>
-          <Link href="/book">Appointments</Link>
-        </nav>
-      </header>
+    <>
+      <StoreHeader />
+      <main className="home-page">
+        <section className="home-hero" aria-labelledby="home-title">
+          <div className="home-hero-copy">
+            <p className="home-eyebrow">MAKEUP ARTISTRY · NAIL DESIGN · EDUCATION</p>
+            <h1 id="home-title">Beauty, thoughtfully <em>created.</em></h1>
+            <p className="home-lead">
+              Personal beauty experiences, expressive press-on nails, and
+              practical artistry learning — brought together by Beautify by Mansi.
+            </p>
+            <div className="home-actions">
+              <Link className="home-button home-button-primary" href="/book">
+                Explore appointments
+              </Link>
+              <Link className="home-button home-button-secondary" href="/shop">
+                Shop press-on nails
+              </Link>
+            </div>
+            <p className="home-availability-note">
+              Appointment times are shown only when the studio has published live availability.
+            </p>
+          </div>
+          <div className="home-hero-art" aria-hidden="true">
+            <span className="home-art-orbit home-art-orbit-one" />
+            <span className="home-art-orbit home-art-orbit-two" />
+            <span className="home-art-monogram">BBM</span>
+            <span className="home-art-caption">BEAUTY IN EVERY DETAIL</span>
+          </div>
+        </section>
 
-      <section className="hero">
-        <p className="eyebrow">MAKEUP ARTISTRY · NAIL DESIGN</p>
-        <h1>Feel beautiful.<br /><em>Be unforgettable.</em></h1>
-        <p className="hero-copy">
-          Thoughtful beauty experiences, personal artistry, and press-on nails
-          designed to make every detail feel like you.
-        </p>
-        <div className="hero-actions">
-          <Link className="button button-primary" href="/book">Enquire about an appointment</Link>
-          <Link className="button button-secondary" href="/shop">Explore press-on nails</Link>
-          <Link className="button button-secondary" href="/virtual-store">Enter the 3D boutique</Link>
-        </div>
-        <p className="hero-note">A new digital experience is taking shape.</p>
-      </section>
+        <section className="home-highlights" aria-labelledby="home-highlights-title">
+          <div className="home-section-heading">
+            <p className="home-eyebrow">THE BEAUTY EDIT</p>
+            <h2 id="home-highlights-title">Find your next <em>favourite.</em></h2>
+            <p>Choose a starting point and explore the studio experience.</p>
+          </div>
+          <div className="home-highlight-grid">
+            {highlights.map((item) => (
+              <article className="home-highlight-card" key={item.number}>
+                <p className="home-card-number">{item.number}</p>
+                <h3>{item.title}</h3>
+                <p className="home-card-copy">{item.copy}</p>
+                <Link href={item.href} className="home-card-link">
+                  {item.action} <span aria-hidden="true">↗</span>
+                </Link>
+              </article>
+            ))}
+          </div>
+          <div className="home-services-link">
+            <p>Looking for a particular studio service?</p>
+            <Link href="/services">View the services catalogue <span aria-hidden="true">→</span></Link>
+          </div>
+        </section>
 
-      <section className="services" id="services">
-        <div className="section-heading">
-          <p className="eyebrow">THE BEAUTY EDIT</p>
-          <h2>Beauty, with a personal touch.</h2>
-        </div>
-        <div className="service-grid">
-          {services.map((service, index) => (
-            <article className="service-card" key={service.title}>
-              <p className="card-index">{String(index + 1).padStart(2, "0")}</p>
-              <h3>{service.title}</h3>
-              <p>{service.description}</p>
-              <Link href={service.href}>Discover more <span aria-hidden="true">↗</span></Link>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <footer className="site-footer">
+        <section className="home-booking-strip" aria-label="Appointment information">
+          <div>
+            <p className="home-eyebrow">A MOMENT FOR YOURSELF</p>
+            <h2>Let’s plan your beauty appointment.</h2>
+            <p>Check the appointment page for the studio’s current booking setup and contact options.</p>
+          </div>
+          <Link className="home-button home-button-primary" href="/book">Go to appointments</Link>
+        </section>
+      </main>
+      <footer className="home-footer">
         <span>© {new Date().getFullYear()} Beautify by Mansi</span>
         <span>Beauty, thoughtfully created.</span>
       </footer>
-    </main>
+    </>
   );
 }

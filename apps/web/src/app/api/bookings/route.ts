@@ -12,6 +12,7 @@ const bookingSchema = z.object({
   serviceIds: z.array(z.string().uuid()).min(1).max(8),
   startsAt: z.string().datetime({ offset: true }),
   locationType: z.enum(["studio", "home"]),
+  travelFeeAcknowledged: z.literal(true),
   customerName: z.string().trim().min(1).max(80),
   customerPhone: z.string().trim().min(10).max(20).refine((value) => {
     const digits = value.replace(/\D/g, "").length;
@@ -142,6 +143,16 @@ export async function POST(request: NextRequest) {
 
   const booking = parsed.data;
 
+  if (booking.locationType !== "home") {
+    return NextResponse.json(
+      {
+        error: "STUDIO_SERVICE_COMING_SOON",
+        message: "Studio appointments are coming soon. Please choose home service.",
+      },
+      { status: 422, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   try {
     const customerSession = await getCustomerSession();
     const rpcBody = {
@@ -153,7 +164,10 @@ export async function POST(request: NextRequest) {
       p_customer_phone: booking.customerPhone,
       p_customer_email: booking.customerEmail ?? "",
       p_event_type: booking.eventType,
-      p_customer_notes: booking.customerNotes ?? "",
+      p_customer_notes: [
+        booking.customerNotes?.trim(),
+        "Customer acknowledged travel charges of INR 50 per km from starting PIN 141003; route distance and final travel amount require studio verification.",
+      ].filter(Boolean).join("\n"),
       p_address_line1: booking.addressLine1 ?? null,
       p_address_line2: booking.addressLine2 ?? null,
       p_locality: booking.locality ?? null,

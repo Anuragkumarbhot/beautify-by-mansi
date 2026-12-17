@@ -73,7 +73,7 @@ export default function AcademyPage() {
               </div>
             </div>
             <aside className="academy-hero-panel">
-              <span className="academy-panel-mark" aria-hidden="true">B·M</span>
+              <span className="academy-panel-mark" aria-hidden="true">BBM</span>
               <p className="academy-panel-kicker">THE BEAUTY SKILLS EDIT</p>
               <h2>Learn the craft.<br /><em>Create your signature.</em></h2>
               <p>
