@@ -46,6 +46,16 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  if (locationType === "studio") {
+    return NextResponse.json(
+      {
+        error: "STUDIO_SERVICE_COMING_SOON",
+        message: "Studio appointments are coming soon. Please choose home service.",
+      },
+      { status: 422, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   if (locationType === "home" && !/^\d{6}$/.test(postalCode)) {
     return NextResponse.json(
       { error: "VALID_PINCODE_REQUIRED" },
