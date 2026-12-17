@@ -63,7 +63,7 @@ function formatIndiaTime(value: string) {
 export default function BookPage() {
   const [services, setServices] = useState<AppointmentService[]>([]);
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
-  const [locationType, setLocationType] = useState<"studio" | "home">("studio");
+  const locationType = "home" as const;
   const [date, setDate] = useState(todayInIndia);
   const [postalCode, setPostalCode] = useState("");
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -76,6 +76,7 @@ export default function BookPage() {
   const [addressLine2, setAddressLine2] = useState("");
   const [locality, setLocality] = useState("");
   const [customerNotes, setCustomerNotes] = useState("");
+  const [travelFeeAcknowledged, setTravelFeeAcknowledged] = useState(false);
   const [loadingServices, setLoadingServices] = useState(true);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -96,7 +97,11 @@ export default function BookPage() {
         if (!response.ok) {
           throw new Error(payload.message || "The service catalogue is not available.");
         }
-        setServices(Array.isArray(payload.services) ? payload.services : []);
+        setServices(
+          Array.isArray(payload.services)
+            ? payload.services.filter((service: AppointmentService) => service.supports_home)
+            : []
+        );
       } catch (loadError) {
         if (!controller.signal.aborted) {
           setCatalogueMessage(
@@ -123,9 +128,7 @@ export default function BookPage() {
     0
   );
 
-  const locationEligible = selectedServices.every((service) =>
-    locationType === "studio" ? service.supports_studio : service.supports_home
-  );
+  const locationEligible = selectedServices.every((service) => service.supports_home);
 
   function toggleService(serviceId: string) {
     setSelectedServiceIds((current) =>
@@ -133,14 +136,6 @@ export default function BookPage() {
         ? current.filter((id) => id !== serviceId)
         : [...current, serviceId]
     );
-    setSlots([]);
-    setSelectedSlot("");
-    setError("");
-    idempotencyKey.current = null;
-  }
-
-  function changeLocation(value: "studio" | "home") {
-    setLocationType(value);
     setSlots([]);
     setSelectedSlot("");
     setError("");
@@ -202,6 +197,10 @@ export default function BookPage() {
       setError("Select an available appointment time.");
       return;
     }
+    if (!travelFeeAcknowledged) {
+      setError("Please acknowledge the ₹50/km travel charge before confirming your appointment.");
+      return;
+    }
     if (locationType === "home" && (!addressLine1.trim() || !/^\d{6}$/.test(postalCode))) {
       setError("Enter your home address and valid six-digit pincode.");
       return;
@@ -223,6 +222,7 @@ export default function BookPage() {
       customerEmail,
       eventType,
       customerNotes,
+      travelFeeAcknowledged: true,
       ...(locationType === "home"
         ? { addressLine1, addressLine2, locality, postalCode }
         : {}),
@@ -271,6 +271,7 @@ export default function BookPage() {
               <p><strong>Location</strong><span>{confirmation.locationType === "studio" ? "Studio appointment" : "Home service"}</span></p>
               <p><strong>Status</strong><span>{confirmation.status}</span></p>
             </div>
+            <p className="booking-disclaimer">Travel is charged at ₹50/km from PIN 141003. The route distance and final travel amount must be verified with the studio before payment. No free travel applies.</p>
             <p className="booking-disclaimer">Payment is not collected through this booking flow. A secure management session has been saved in this browser.</p>
             <Link className="button button-primary" href="/booking/manage">View or cancel this appointment</Link>
             <Link className="booking-home-link" href="/">Return to home</Link>
@@ -323,9 +324,9 @@ export default function BookPage() {
       <StoreHeader />
       <main className="booking-page">
         <section className="booking-intro">
-          <p className="eyebrow">BEAUTIFY BY MANSI · APPOINTMENTS</p>
-          <h1>Make time for<br /><em>yourself.</em></h1>
-          <p>Choose your service, select studio or home, and check the appointment times configured by the studio.</p>
+          <p className="eyebrow">BEAUTIFY BY MANSI · HOME APPOINTMENTS</p>
+          <h1>Beauty, at <em>your place.</em></h1>
+          <p>Book a home-service appointment with Beautify by Mansi. Studio appointments are coming soon.</p>
         </section>
 
         <form className="booking-layout" onSubmit={submitBooking}>
@@ -363,26 +364,23 @@ export default function BookPage() {
             </section>
 
             <section className="booking-panel">
-              <p className="booking-step">02 · APPOINTMENT LOCATION</p>
-              <h2>Where should we meet?</h2>
-              <div className="booking-location-options">
-                <label className={locationType === "studio" ? "booking-location-option selected" : "booking-location-option"}>
-                  <input type="radio" name="location" value="studio" checked={locationType === "studio"} onChange={() => changeLocation("studio")} />
-                  <span><strong>At the studio</strong><small>Visit the Beautify by Mansi studio.</small></span>
-                </label>
-                <label className={locationType === "home" ? "booking-location-option selected" : "booking-location-option"}>
-                  <input type="radio" name="location" value="home" checked={locationType === "home"} onChange={() => changeLocation("home")} />
-                  <span><strong>At my location</strong><small>Subject to active home-service pincode coverage.</small></span>
-                </label>
-              </div>
-              {locationType === "home" ? (
-                <div className="booking-fields">
-                  <label>Address line 1<input required maxLength={200} value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} autoComplete="address-line1" /></label>
-                  <label>Address line 2 <span>(optional)</span><input maxLength={200} value={addressLine2} onChange={(e) => setAddressLine2(e.target.value)} autoComplete="address-line2" /></label>
-                  <label>Area / locality <span>(optional)</span><input maxLength={120} value={locality} onChange={(e) => setLocality(e.target.value)} autoComplete="address-level3" /></label>
-                  <label>Six-digit pincode<input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={postalCode} onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, "").slice(0, 6))} autoComplete="postal-code" /></label>
+              <p className="booking-step">02 · HOME SERVICE</p>
+              <h2>Where should we come?</h2>
+              <div className="booking-location-summary">
+                <p><strong>Home service only</strong><span>Enter the address where you would like your appointment.</span></p>
+                <p className="booking-studio-note"><strong>Studio appointments</strong><span>Coming soon — studio booking is not available yet.</span></p>
+                <div className="booking-travel-policy">
+                  <strong>Travel charge · ₹50/km</strong>
+                  <p>Travel is charged for every booking, including locations within Ludhiana. Starting point: PIN 141003. There is no free-travel allowance.</p>
+                  <small>The studio will verify the route distance and confirm the travel amount before payment. The amount is not estimated until the address is reviewed.</small>
                 </div>
-              ) : null}
+              </div>
+              <div className="booking-fields">
+                <label>Address line 1<input required maxLength={200} value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} autoComplete="address-line1" /></label>
+                <label>Address line 2 <span>(optional)</span><input maxLength={200} value={addressLine2} onChange={(e) => setAddressLine2(e.target.value)} autoComplete="address-line2" /></label>
+                <label>Area / locality <span>(optional)</span><input maxLength={120} value={locality} onChange={(e) => setLocality(e.target.value)} autoComplete="address-level3" /></label>
+                <label>Six-digit pincode<input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={postalCode} onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, "").slice(0, 6))} autoComplete="postal-code" /></label>
+              </div>
             </section>
 
             <section className="booking-panel">
@@ -434,11 +432,23 @@ export default function BookPage() {
               </ul>
             ) : <p className="booking-muted">Your selected services will appear here.</p>}
             <div className="booking-review-row"><span>Estimated duration</span><strong>{totalDuration ? totalDuration + " min" : "—"}</strong></div>
-            <div className="booking-review-row"><span>Location</span><strong>{locationType === "studio" ? "Studio" : "Home service"}</strong></div>
+            <div className="booking-review-row"><span>Location</span><strong>Home service</strong></div>
+            <div className="booking-review-row"><span>Travel rate</span><strong>₹50/km</strong></div>
+            <label className="booking-travel-ack">
+              <input
+                type="checkbox"
+                checked={travelFeeAcknowledged}
+                onChange={(event) => {
+                  setTravelFeeAcknowledged(event.target.checked);
+                  setError("");
+                }}
+              />
+              <span>I understand that ₹50/km travel charges apply from PIN 141003, including within Ludhiana, and will be added to my final bill.</span>
+            </label>
             <div className="booking-review-row"><span>Date</span><strong>{date || "—"}</strong></div>
             <div className="booking-review-row"><span>Time</span><strong>{selectedSlot ? formatIndiaTime(selectedSlot) : "Not selected"}</strong></div>
             {error ? <p className="booking-alert" role="alert">{error}</p> : null}
-            <button className="button button-primary booking-submit" type="submit" disabled={submitting || !selectedSlot || selectedServices.length === 0}>
+            <button className="button button-primary booking-submit" type="submit" disabled={submitting || !selectedSlot || selectedServices.length === 0 || !travelFeeAcknowledged}>
               {submitting ? "Confirming…" : "Confirm appointment"}
             </button>
             <p className="booking-disclaimer">Your slot is confirmed only after the booking system accepts the reservation. No payment is taken here.</p>
