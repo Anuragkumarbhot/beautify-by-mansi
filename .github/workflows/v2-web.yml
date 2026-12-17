@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - v2.0.0-foundation
+      - staging/frontend-foundation-polish
   pull_request:
     branches:
       - main
